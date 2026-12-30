@@ -329,174 +329,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   .card h1{font-size:25px}
   .corner-btn{font-size:12px;padding:6px 9px}
 }
-
-/* Copy Parts Button & Modal */
-#code-btn{
-  left:12px;
-  right:auto;
-  top:auto;
-  bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
-}
-#code-modal{
-  position:fixed;
-  inset:0;
-  z-index:25;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:16px;
-  background:rgba(12,28,44,.48);
-  backdrop-filter:blur(6px);
-  pointer-events:auto;
-}
-#code-modal.hidden{display:none;pointer-events:none}
-.code-card{
-  width:min(740px,100%);
-  max-height:92vh;
-  display:flex;
-  flex-direction:column;
-  gap:11px;
-  background:var(--glass);
-  border:1px solid var(--glass-border);
-  border-radius:20px;
-  padding:18px;
-  backdrop-filter:blur(14px);
-  box-shadow:0 24px 56px rgba(8,20,34,.35);
-  overflow:auto;
-}
-.code-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-}
-.code-head h2{
-  margin:0;
-  font-size:19px;
-  color:var(--ink);
-}
-.code-close{
-  border:1px solid rgba(20,50,74,.16);
-  background:rgba(255,255,255,.85);
-  color:var(--ink);
-  border-radius:10px;
-  width:34px;
-  height:34px;
-  font-size:16px;
-  font-weight:800;
-  cursor:pointer;
-}
-.code-close:hover{background:#fff}
-.code-grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px;
-}
-.code-item{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:6px;
-  padding:5px 6px 5px 8px;
-  border-radius:12px;
-  border:1.5px solid rgba(20,50,74,.15);
-  background:rgba(255,255,255,.82);
-  transition:border-color .14s,background .14s;
-}
-.code-item.active{
-  border-color:#14324a;
-  background:#e6f0f8;
-}
-.code-item-main{
-  flex:1;
-  min-width:0;
-  display:flex;
-  align-items:center;
-  gap:7px;
-  border:0;
-  background:transparent;
-  color:var(--ink);
-  font-family:inherit;
-  font-weight:700;
-  font-size:12px;
-  text-align:left;
-  cursor:pointer;
-  padding:4px 2px;
-  overflow:hidden;
-  white-space:nowrap;
-  text-overflow:ellipsis;
-}
-.code-num{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-width:24px;
-  height:22px;
-  border-radius:7px;
-  background:#14324a;
-  color:#fff;
-  font-size:11px;
-  font-weight:800;
-}
-.code-item.active .code-num{background:linear-gradient(135deg,#ff7a1a,#ffb347)}
-.code-copy-sm{
-  flex:0 0 auto;
-  border:0;
-  border-radius:8px;
-  padding:5px 9px;
-  background:#14324a;
-  color:#fff;
-  font-family:inherit;
-  font-weight:700;
-  font-size:11px;
-  cursor:pointer;
-  transition:transform .1s,background .15s;
-}
-.code-copy-sm:hover{background:#1f4b6e;transform:translateY(-1px)}
-.code-copy-sm.copied{background:var(--ok)}
-.code-meta{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  font-size:12px;
-  font-weight:800;
-  color:var(--ink);
-  flex-wrap:wrap;
-}
-#code-sel-stats{
-  color:var(--ink-soft);
-  font-weight:700;
-}
-#code-preview{
-  width:100%;
-  height:220px;
-  min-height:130px;
-  resize:vertical;
-  border-radius:12px;
-  border:1px solid rgba(20,50,74,.2);
-  background:#0f172a;
-  color:#e2e8f0;
-  padding:11px 12px;
-  font:500 12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  tab-size:2;
-  white-space:pre;
-  overflow:auto;
-  user-select:text;
-  -webkit-user-select:text;
-}
-.code-foot{
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:flex-end;
-  gap:8px;
-}
-.code-foot .btn{padding:9px 15px;font-size:13px;border-radius:10px}
-@media (max-width:520px){
-  .code-grid{grid-template-columns:1fr}
-  .code-card{padding:14px}
-  #code-preview{height:180px}
-}
 </style>
 </head>
 
@@ -515,8 +347,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <button id="audio-btn" class="corner-btn" type="button">Audio: on</button>
 <div id="toast"></div>
 <div id="overlay"><div class="card" id="card"></div></div>
-<button id="code-btn" class="corner-btn" type="button">Copy Parts</button>
-<div id="code-modal" class="hidden" aria-hidden="true"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
@@ -537,21 +367,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   const overlayEl = document.getElementById('overlay');
   const ENGINE_OK = typeof THREE !== 'undefined';
 
-  // Snapshot pristine HTML for Parts 1 & 2 before any runtime DOM mutations
-  const RAW_PART_1_HEAD = document.head.innerHTML
-    .replace(/<!--[\s\S]*?PART 2 OF 8[\s\S]*?-->\s*$/i, '')
-    .trim();
-  const RAW_PART_2_BODY = (() => {
-    const chunks = [];
-    for (const node of document.body.childNodes) {
-      if (node.id === 'part-3') break;
-      if (node.nodeType === 1) chunks.push(node.outerHTML);
-      else if (node.nodeType === 3) chunks.push(node.nodeValue);
-      else if (node.nodeType === 8) chunks.push(`<!--${node.nodeValue}-->`);
-    }
-    return chunks.join('').trim();
-  })();
-
   if (!ENGINE_OK) {
     cardEl.innerHTML = '<h1>Unable to load 3D engine</h1><p>Three.js failed to load. Please check your connection and press Preview again.</p>';
   }
@@ -565,8 +380,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   const audioBtn = document.getElementById('audio-btn');
   const menuBtn = document.getElementById('menu-btn');
   const toastEl = document.getElementById('toast');
-  const codeBtn = document.getElementById('code-btn');
-  const codeModal = document.getElementById('code-modal');
 
   // Safe sandboxed localStorage helpers
   function readStore(key, fallback) {
@@ -879,7 +692,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   let fxOn = true;
   let cloudTime = 0;
   let lastTime = 0;
-  let codeModalOpen = false;
 
   let lvNum = 1;
   let endlessMode = false;
@@ -3907,7 +3719,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
   // Main Simulation Step
   function update(dt) {
-    if (state !== 'play' || codeModalOpen) return;
+    if (state !== 'play') return;
 
     const speed = Math.min(lv.maxSpeed, lv.baseSpeed + dist / (lv.endless ? 175 : 150));
     curSpeed = speed;
@@ -4155,7 +3967,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     hero.rotation.z = roll;
     hero.visible = safe <= 0 || Math.floor(safe * 10) % 2 > 0;
 
-    if (state === 'play' && !codeModalOpen) {
+    if (state === 'play') {
       const exhaustCol = lv.boltColor || '#ff9a3c';
       for (const eOff of [-0.3, 0.3]) {
         burst(px + eOff, py - 0.02, dist - 2.35, '#fff4cc', 1, 1.6, 0.14, 0.62, 0.12, 0, exhaustCol);
@@ -4172,7 +3984,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     for (const f of foes) {
       f.m.position.set(f.x, f.y, dist - f.d);
       f.m.rotation.y = Math.PI;
-      if (state === 'play' && !codeModalOpen) {
+      if (state === 'play') {
         if (Math.random() < 0.5) {
           burst(f.x, f.y, f.d + 2.2, lv.secret ? '#5eead4' : '#ffb347', 1, 1.2, 0.16, 0.48, 0.08, 0, '#ff7a1a');
         }
@@ -4275,253 +4087,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     menuBtn.blur();
   };
 
-  // 8-Part HTML Section Copier (copy any whole section or full file at once)
-  const makeBanner = (num, title) =>
-    `<!-- ========================================================================\n     PART ${num} OF 8: ${title}\n     ======================================================================== -->`;
-
-  function getScriptPartHtml(num, title) {
-    const scriptEl = document.getElementById(`part-${num}`);
-    return `${makeBanner(num, title)}\n${scriptEl ? scriptEl.outerHTML : ''}`;
-  }
-
-  const PART_LIST = [
-    {
-      num: 1,
-      short: 'Head & Styles',
-      title: 'Document Head, Meta & Design Styles',
-      getCode: () => `<!DOCTYPE html>\n<html lang="en">\n${makeBanner(1, 'Document Head, Meta & Design Styles')}\n<head>\n${RAW_PART_1_HEAD}\n</head>`
-    },
-    {
-      num: 2,
-      short: 'HUD & Libraries',
-      title: 'HUD, Corner Controls, Overlay Markup & Three.js Libraries',
-      getCode: () => `${makeBanner(2, 'HUD, Corner Controls, Overlay Markup & Three.js Libraries')}\n<body>\n${RAW_PART_2_BODY}`
-    },
-    {
-      num: 3,
-      short: 'Levels & State',
-      title: 'Core Utilities, Levels, Progress & State',
-      getCode: () => getScriptPartHtml(3, 'Core Utilities, Levels, Progress & State')
-    },
-    {
-      num: 4,
-      short: 'Renderer & Sky',
-      title: 'Renderer, Post-Processing & Atmospheric Sky Dome',
-      getCode: () => getScriptPartHtml(4, 'Renderer, Post-Processing & Atmospheric Sky Dome')
-    },
-    {
-      num: 5,
-      short: 'PBR Textures',
-      title: 'Procedural PBR Textures & Materials',
-      getCode: () => getScriptPartHtml(5, 'Procedural PBR Textures & Materials')
-    },
-    {
-      num: 6,
-      short: 'World & Clouds',
-      title: 'Procedural Geometry, Canyon World & Volumetric Clouds',
-      getCode: () => getScriptPartHtml(6, 'Procedural Geometry, Canyon World & Volumetric Clouds')
-    },
-    {
-      num: 7,
-      short: 'Particles & Audio',
-      title: 'Multi-Layer Particle Effects & 3D HRTF Spatial Audio',
-      getCode: () => getScriptPartHtml(7, 'Multi-Layer Particle Effects & 3D HRTF Spatial Audio')
-    },
-    {
-      num: 8,
-      short: 'Loop & Controls',
-      title: 'Simulation Loop, UI Overlays, Controls & Bootstrap',
-      getCode: () => `${getScriptPartHtml(8, 'Simulation Loop, UI Overlays, Controls & Bootstrap')}\n</body>\n</html>`
-    }
-  ];
-
-  let selectedPart = 1; // 1..8, or 0 for Full HTML (All 8 Parts)
-  let codeModalBuilt = false;
-
-  function getSelectedCode() {
-    if (selectedPart === 0) return PART_LIST.map(p => p.getCode()).join('\n\n');
-    const found = PART_LIST.find(p => p.num === selectedPart);
-    return found ? found.getCode() : '';
-  }
-
-  function formatStats(text) {
-    const lines = text ? text.split('\n').length : 0;
-    const kb = (text.length / 1024).toFixed(1);
-    return `${lines} lines · ${kb} KB`;
-  }
-
-  function selectTextareaAll(ta) {
-    if (!ta) return;
-    ta.focus();
-    ta.select();
-    try { ta.setSelectionRange(0, ta.value.length); } catch (err) { /* ignore */ }
-  }
-
-  function fallbackExecCopy(text) {
-    const prevTa = document.getElementById('code-preview');
-    if (prevTa && prevTa.value === text) {
-      selectTextareaAll(prevTa);
-      try {
-        if (document.execCommand('copy')) return true;
-      } catch (err) { /* ignore */ }
-      return false;
-    }
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
-    document.body.appendChild(ta);
-    selectTextareaAll(ta);
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
-    document.body.removeChild(ta);
-    return ok;
-  }
-
-  function copyCode(text, label, btnEl) {
-    const onSuccess = () => {
-      showToast(`Copied ${label}!`, 2000);
-      if (btnEl) {
-        const old = btnEl.dataset.origLabel || btnEl.textContent;
-        btnEl.dataset.origLabel = old;
-        btnEl.textContent = 'Copied ✓';
-        btnEl.classList.add('copied');
-        window.clearTimeout(btnEl._copyT);
-        btnEl._copyT = window.setTimeout(() => {
-          btnEl.textContent = old;
-          btnEl.classList.remove('copied');
-        }, 1200);
-      }
-    };
-    const onFallback = () => {
-      if (fallbackExecCopy(text)) {
-        onSuccess();
-      } else {
-        const prevTa = document.getElementById('code-preview');
-        if (prevTa) {
-          prevTa.value = text;
-          selectTextareaAll(prevTa);
-        }
-        showToast(`Selected ${label} — press Ctrl+C / Cmd+C`, 2600);
-      }
-    };
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      navigator.clipboard.writeText(text).then(onSuccess).catch(onFallback);
-    } else {
-      onFallback();
-    }
-  }
-
-  function updateCodePreview() {
-    const code = getSelectedCode();
-    const titleEl = document.getElementById('code-sel-title');
-    const statsEl = document.getElementById('code-sel-stats');
-    const prevTa = document.getElementById('code-preview');
-    if (titleEl) {
-      if (selectedPart === 0) {
-        titleEl.textContent = 'All 8 Parts — Complete Canyon Flyer 3D HTML';
-      } else {
-        const p = PART_LIST.find(x => x.num === selectedPart);
-        titleEl.textContent = p ? `Part ${p.num} of 8 — ${p.title}` : '';
-      }
-    }
-    if (statsEl) statsEl.textContent = formatStats(code);
-    if (prevTa) {
-      prevTa.value = code;
-      prevTa.scrollTop = 0;
-    }
-    codeModal.querySelectorAll('.code-item').forEach(row => {
-      row.classList.toggle('active', Number(row.dataset.part) === selectedPart);
-    });
-  }
-
-  function buildCodeModal() {
-    if (codeModalBuilt) return;
-    codeModalBuilt = true;
-    const itemsHtml = PART_LIST.map(p =>
-      `<div class="code-item" data-part="${p.num}">` +
-        `<button class="code-item-main" data-preview="${p.num}" type="button">` +
-          `<span class="code-num">P${p.num}</span><span>${p.short}</span>` +
-        `</button>` +
-        `<button class="code-copy-sm" data-copy="${p.num}" type="button">Copy</button>` +
-      `</div>`
-    ).join('');
-
-    codeModal.innerHTML =
-      `<div class="code-card" role="dialog" aria-modal="true" aria-label="Copy HTML Sections">` +
-        `<div class="code-head">` +
-          `<h2>Copy Whole Section (8 Parts)</h2>` +
-          `<button id="code-close-btn" class="code-close" type="button" aria-label="Close">✕</button>` +
-        `</div>` +
-        `<div class="code-grid">${itemsHtml}</div>` +
-        `<div class="code-meta">` +
-          `<span id="code-sel-title"></span>` +
-          `<span id="code-sel-stats"></span>` +
-        `</div>` +
-        `<textarea id="code-preview" readonly spellcheck="false"></textarea>` +
-        `<div class="code-foot">` +
-          `<button id="code-select-btn" class="btn sec" type="button">Select All</button>` +
-          `<button id="code-copy-sel-btn" class="btn sec" type="button">Copy Selected</button>` +
-          `<button id="code-copy-all-btn" class="btn" type="button">Copy All (8 Parts)</button>` +
-        `</div>` +
-      `</div>`;
-
-    document.getElementById('code-close-btn').onclick = closeCodeModal;
-    codeModal.onclick = e => { if (e.target === codeModal) closeCodeModal(); };
-
-    codeModal.querySelectorAll('[data-preview]').forEach(btn => {
-      btn.onclick = () => {
-        selectedPart = Number(btn.getAttribute('data-preview'));
-        updateCodePreview();
-      };
-    });
-    codeModal.querySelectorAll('[data-copy]').forEach(btn => {
-      btn.onclick = () => {
-        const num = Number(btn.getAttribute('data-copy'));
-        selectedPart = num;
-        updateCodePreview();
-        const part = PART_LIST.find(x => x.num === num);
-        if (part) copyCode(part.getCode(), `Part ${num} (${part.short})`, btn);
-      };
-    });
-
-    document.getElementById('code-select-btn').onclick = () => {
-      const prevTa = document.getElementById('code-preview');
-      selectTextareaAll(prevTa);
-      showToast('Whole section selected — Ctrl+C / Cmd+C', 1800);
-    };
-    document.getElementById('code-copy-sel-btn').onclick = e => {
-      const label = selectedPart === 0 ? 'All 8 Parts' : `Part ${selectedPart}`;
-      copyCode(getSelectedCode(), label, e.currentTarget);
-    };
-    document.getElementById('code-copy-all-btn').onclick = e => {
-      selectedPart = 0;
-      updateCodePreview();
-      copyCode(getSelectedCode(), 'All 8 Parts (Full HTML)', e.currentTarget);
-    };
-  }
-
-  function openCodeModal() {
-    buildCodeModal();
-    codeModalOpen = true;
-    for (const k in keys) keys[k] = false;
-    drag = null;
-    codeModal.classList.remove('hidden');
-    codeModal.setAttribute('aria-hidden', 'false');
-    updateCodePreview();
-  }
-
-  function closeCodeModal() {
-    codeModalOpen = false;
-    codeModal.classList.add('hidden');
-    codeModal.setAttribute('aria-hidden', 'true');
-  }
-
-  codeBtn.onclick = () => {
-    openCodeModal();
-    codeBtn.blur();
-  };
-
   // Keyboard & Pointer Steering Controls
   function handleEnter() {
     if (state === 'start') {
@@ -4539,10 +4104,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
-    if (codeModalOpen) {
-      if (k === 'escape') closeCodeModal();
-      return;
-    }
     initAudio();
     keys[k] = true;
     if (k.startsWith('arrow')) e.preventDefault();
@@ -4584,4 +4145,4 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   }
 </script>
 </body>
-</html>5
+</html>
