@@ -1,0 +1,4587 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- ========================================================================
+     PART 1 OF 8: Document Head, Meta & Design Styles
+     ======================================================================== -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google-site-verification" content="XTLG9lxikMYpd6OU7Rgeck51SUnNTI2NEt4I1RmgEq8" />
+<title>Canyon Flyer 3D</title>
+<style id="part-1">
+:root{
+  box-sizing:border-box;
+  color-scheme:light;
+  --ink:#14324a;
+  --ink-soft:#3b5a73;
+  --glass:rgba(255,255,255,.88);
+  --glass-border:rgba(255,255,255,.65);
+  --accent:#ff7a1a;
+  --accent-2:#ffb347;
+  --ok:#16a34a;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  background:#9fd0ee;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  user-select:none;
+}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+
+/* Top HUD */
+#hud{
+  position:fixed;
+  left:0;right:0;top:0;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  pointer-events:none;
+  z-index:5;
+}
+#hud-row{
+  font-weight:800;
+  font-size:15px;
+  letter-spacing:.01em;
+  color:#14324a;
+  text-shadow:0 1px 0 rgba(255,255,255,.95),0 0 10px rgba(255,255,255,.95);
+  text-align:center;
+}
+#bars{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px;
+}
+.bar-wrap{
+  width:154px;
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(20,50,74,.14);
+  border-radius:999px;
+  padding:3px 8px 4px;
+  backdrop-filter:blur(6px);
+  box-shadow:0 2px 8px rgba(15,35,55,.12);
+}
+.bar-label{
+  display:flex;
+  justify-content:space-between;
+  font-size:11px;
+  font-weight:800;
+  color:var(--ink);
+  margin-bottom:2px;
+}
+.bar-label.done{color:var(--ok)}
+.bar-track{
+  height:6px;
+  border-radius:999px;
+  background:rgba(20,50,74,.14);
+  overflow:hidden;
+}
+.bar-fill{
+  height:100%;
+  width:0%;
+  border-radius:999px;
+  background:linear-gradient(90deg,#ff7a1a,#ffb347);
+  transition:width .12s linear;
+}
+.bar-fill.kills{background:linear-gradient(90deg,#e11d48,#fb7185)}
+.bar-fill.inf{background:linear-gradient(90deg,#6d28d9,#ec4899)}
+.bar-fill.sec{background:linear-gradient(90deg,#059669,#14b8a6,#eab308)}
+.bar-fill.sky{background:linear-gradient(90deg,#0284c7,#38bdf8,#facc15)}
+.bar-fill.done{background:linear-gradient(90deg,#16a34a,#4ade80)}
+
+/* Corner Controls */
+.corner-btn{
+  position:fixed;
+  right:12px;
+  z-index:12;
+  border:1px solid rgba(20,50,74,.14);
+  border-radius:10px;
+  padding:7px 11px;
+  background:rgba(255,255,255,.84);
+  color:var(--ink);
+  font-family:inherit;
+  font-weight:700;
+  font-size:13px;
+  cursor:pointer;
+  backdrop-filter:blur(6px);
+  box-shadow:0 3px 10px rgba(15,35,55,.12);
+  transition:transform .1s,background .15s;
+}
+.corner-btn:hover{transform:translateY(-1px);background:#fff}
+#fx-btn{top:calc(env(safe-area-inset-top,0px) + 12px)}
+#atmo-btn{top:calc(env(safe-area-inset-top,0px) + 50px)}
+#cloud-btn{top:calc(env(safe-area-inset-top,0px) + 88px)}
+#audio-btn{top:calc(env(safe-area-inset-top,0px) + 126px)}
+#menu-btn{left:12px;right:auto;top:calc(env(safe-area-inset-top,0px) + 12px);display:none}
+
+/* Toast Notification */
+#toast{
+  position:fixed;
+  left:50%;
+  top:calc(env(safe-area-inset-top,0px) + 168px);
+  transform:translate(-50%,-8px);
+  opacity:0;
+  pointer-events:none;
+  z-index:35;
+  padding:8px 16px;
+  border-radius:999px;
+  background:rgba(15,35,52,.9);
+  color:#fff;
+  font-weight:800;
+  font-size:13px;
+  letter-spacing:.02em;
+  box-shadow:0 8px 22px rgba(0,0,0,.28);
+  transition:opacity .25s ease,transform .25s ease;
+  white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Glassmorphic Overlay Card */
+#overlay{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  z-index:10;
+  pointer-events:auto;
+  background:radial-gradient(circle at center,rgba(15,35,55,.08),rgba(15,35,55,.32));
+}
+#overlay.hidden{display:none;pointer-events:none}
+.card{
+  width:min(540px,100%);
+  max-height:92vh;
+  overflow:auto;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:20px;
+  padding:24px 22px 22px;
+  text-align:center;
+  backdrop-filter:blur(14px);
+  box-shadow:0 20px 50px rgba(12,28,44,.28);
+}
+.card h1{
+  margin:0 0 10px;
+  font-size:30px;
+  line-height:1.15;
+  letter-spacing:-.02em;
+  color:var(--ink);
+}
+.card p{
+  margin:0 0 16px;
+  font-size:14px;
+  line-height:1.55;
+  font-weight:600;
+  color:var(--ink-soft);
+  white-space:pre-line;
+}
+.pills{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  margin:0 0 18px;
+}
+.pill{
+  border:1.5px solid rgba(20,50,74,.18);
+  border-radius:999px;
+  padding:7px 12px;
+  background:rgba(255,255,255,.86);
+  color:var(--ink);
+  font-family:inherit;
+  font-weight:700;
+  font-size:12px;
+  cursor:pointer;
+  transition:transform .12s,background .12s,color .12s,border-color .12s;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.pill:hover{transform:translateY(-1px);border-color:rgba(255,122,26,.65)}
+.pill.active{
+  background:linear-gradient(135deg,#14324a,#27557a);
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 4px 12px rgba(20,50,74,.25);
+}
+.pill.cleared::after{content:' ✓';color:var(--ok)}
+.pill.active.cleared::after{color:#4ade80}
+.pill.infinite{border-color:rgba(139,92,246,.55);color:#5b21b6}
+.pill.infinite.active{
+  background:linear-gradient(135deg,#5b21b6,#db2777);
+  color:#fff;
+  border-color:transparent;
+}
+.pill.secret{
+  border-color:rgba(16,185,129,.65);
+  color:#065f46;
+  background:rgba(236,253,245,.92);
+}
+.pill.secret.active{
+  background:linear-gradient(135deg,#047857,#0891b2,#ca8a04);
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 4px 14px rgba(5,150,105,.4);
+}
+.pill.sky{
+  border-color:rgba(14,165,233,.65);
+  color:#0369a1;
+  background:rgba(240,249,255,.94);
+}
+.pill.sky.active{
+  background:linear-gradient(135deg,#0284c7,#38bdf8,#eab308);
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 4px 14px rgba(2,132,199,.4);
+}
+.secret-3d{
+  cursor:pointer;
+  display:inline-block;
+  user-select:none;
+  transition:transform .14s ease,color .18s ease,text-shadow .18s ease;
+}
+.secret-3d.tap1{color:#0d9488;transform:scale(1.08)}
+.secret-3d.tap2{color:#059669;text-shadow:0 0 12px rgba(16,185,129,.65);transform:scale(1.16)}
+.secret-3d.unlocked{
+  background:linear-gradient(135deg,#059669,#0891b2,#d97706);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.flyer-egg{
+  cursor:pointer;
+  display:inline-block;
+  user-select:none;
+  transition:transform .16s ease,color .18s ease,text-shadow .18s ease;
+}
+.flyer-egg:hover{
+  color:#0284c7;
+  text-shadow:0 0 10px rgba(14,165,233,.32);
+}
+.flyer-egg.tap1{color:#0284c7;transform:scale(1.08)}
+.flyer-egg.tap2{color:#0369a1;text-shadow:0 0 12px rgba(56,189,248,.75);transform:scale(1.16)}
+.flyer-egg.unlocked{
+  background:linear-gradient(135deg,#0284c7,#38bdf8,#eab308);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+@keyframes flyerSoar{
+  0%{transform:translateY(0) scale(1)}
+  35%{transform:translateY(-6px) rotate(-4deg) scale(1.12)}
+  100%{transform:translateY(0) scale(1)}
+}
+.flyer-egg.soar{animation:flyerSoar .45s ease}
+.record-badge{
+  display:inline-block;
+  margin:0 0 10px;
+  padding:4px 12px;
+  border-radius:999px;
+  background:linear-gradient(135deg,#f59e0b,#ef4444);
+  color:#fff;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.actions{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px;
+}
+.btn{
+  border:0;
+  border-radius:12px;
+  padding:11px 22px;
+  font-family:inherit;
+  font-weight:800;
+  font-size:15px;
+  cursor:pointer;
+  background:linear-gradient(135deg,#ff7a1a,#ffb347);
+  color:#fff;
+  box-shadow:0 6px 16px rgba(255,122,26,.35);
+  transition:transform .12s,filter .12s;
+}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.btn:active{transform:translateY(0)}
+.btn.sec{background:#e2ecf4;color:var(--ink);box-shadow:none}
+.btn.inf{
+  background:linear-gradient(135deg,#6d28d9,#ec4899);
+  box-shadow:0 6px 16px rgba(109,40,217,.35);
+}
+.btn.secret{
+  background:linear-gradient(135deg,#059669,#0891b2,#eab308);
+  box-shadow:0 6px 18px rgba(5,150,105,.42);
+}
+.btn.sky{
+  background:linear-gradient(135deg,#0284c7,#38bdf8,#eab308);
+  box-shadow:0 6px 18px rgba(2,132,199,.42);
+}
+@media (max-width:520px){
+  #hud-row{font-size:13px}
+  .bar-wrap{width:136px}
+  .card{padding:18px 14px}
+  .card h1{font-size:25px}
+  .corner-btn{font-size:12px;padding:6px 9px}
+}
+
+/* Copy Parts Button & Modal */
+#code-btn{
+  left:12px;
+  right:auto;
+  top:auto;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+}
+#code-modal{
+  position:fixed;
+  inset:0;
+  z-index:25;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  background:rgba(12,28,44,.48);
+  backdrop-filter:blur(6px);
+  pointer-events:auto;
+}
+#code-modal.hidden{display:none;pointer-events:none}
+.code-card{
+  width:min(740px,100%);
+  max-height:92vh;
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:20px;
+  padding:18px;
+  backdrop-filter:blur(14px);
+  box-shadow:0 24px 56px rgba(8,20,34,.35);
+  overflow:auto;
+}
+.code-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.code-head h2{
+  margin:0;
+  font-size:19px;
+  color:var(--ink);
+}
+.code-close{
+  border:1px solid rgba(20,50,74,.16);
+  background:rgba(255,255,255,.85);
+  color:var(--ink);
+  border-radius:10px;
+  width:34px;
+  height:34px;
+  font-size:16px;
+  font-weight:800;
+  cursor:pointer;
+}
+.code-close:hover{background:#fff}
+.code-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.code-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding:5px 6px 5px 8px;
+  border-radius:12px;
+  border:1.5px solid rgba(20,50,74,.15);
+  background:rgba(255,255,255,.82);
+  transition:border-color .14s,background .14s;
+}
+.code-item.active{
+  border-color:#14324a;
+  background:#e6f0f8;
+}
+.code-item-main{
+  flex:1;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  border:0;
+  background:transparent;
+  color:var(--ink);
+  font-family:inherit;
+  font-weight:700;
+  font-size:12px;
+  text-align:left;
+  cursor:pointer;
+  padding:4px 2px;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.code-num{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:24px;
+  height:22px;
+  border-radius:7px;
+  background:#14324a;
+  color:#fff;
+  font-size:11px;
+  font-weight:800;
+}
+.code-item.active .code-num{background:linear-gradient(135deg,#ff7a1a,#ffb347)}
+.code-copy-sm{
+  flex:0 0 auto;
+  border:0;
+  border-radius:8px;
+  padding:5px 9px;
+  background:#14324a;
+  color:#fff;
+  font-family:inherit;
+  font-weight:700;
+  font-size:11px;
+  cursor:pointer;
+  transition:transform .1s,background .15s;
+}
+.code-copy-sm:hover{background:#1f4b6e;transform:translateY(-1px)}
+.code-copy-sm.copied{background:var(--ok)}
+.code-meta{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12px;
+  font-weight:800;
+  color:var(--ink);
+  flex-wrap:wrap;
+}
+#code-sel-stats{
+  color:var(--ink-soft);
+  font-weight:700;
+}
+#code-preview{
+  width:100%;
+  height:220px;
+  min-height:130px;
+  resize:vertical;
+  border-radius:12px;
+  border:1px solid rgba(20,50,74,.2);
+  background:#0f172a;
+  color:#e2e8f0;
+  padding:11px 12px;
+  font:500 12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  tab-size:2;
+  white-space:pre;
+  overflow:auto;
+  user-select:text;
+  -webkit-user-select:text;
+}
+.code-foot{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:8px;
+}
+.code-foot .btn{padding:9px 15px;font-size:13px;border-radius:10px}
+@media (max-width:520px){
+  .code-grid{grid-template-columns:1fr}
+  .code-card{padding:14px}
+  #code-preview{height:180px}
+}
+</style>
+</head>
+
+<!-- ========================================================================
+     PART 2 OF 8: HUD, Corner Controls, Overlay Markup & Three.js Libraries
+     ======================================================================== -->
+<body>
+<div id="hud">
+  <div id="hud-row"></div>
+  <div id="bars"></div>
+</div>
+<button id="menu-btn" class="corner-btn" type="button">Menu</button>
+<button id="fx-btn" class="corner-btn" type="button">Effects: on</button>
+<button id="atmo-btn" class="corner-btn" type="button">Atmo: on</button>
+<button id="cloud-btn" class="corner-btn" type="button">Clouds: on</button>
+<button id="audio-btn" class="corner-btn" type="button">Audio: on</button>
+<div id="toast"></div>
+<div id="overlay"><div class="card" id="card"></div></div>
+<button id="code-btn" class="corner-btn" type="button">Copy Parts</button>
+<div id="code-modal" class="hidden" aria-hidden="true"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+<!-- ========================================================================
+     PART 3 OF 8: Core Utilities, Levels, Progress & State
+     ======================================================================== -->
+<script id="part-3" data-part="3" data-title="Core Utilities, Levels, Progress & State">
+'use strict';
+
+  // Ensure Three.js loaded cleanly before initializing the 3D scene
+  const cardEl = document.getElementById('card');
+  const overlayEl = document.getElementById('overlay');
+  const ENGINE_OK = typeof THREE !== 'undefined';
+
+  // Snapshot pristine HTML for Parts 1 & 2 before any runtime DOM mutations
+  const RAW_PART_1_HEAD = document.head.innerHTML
+    .replace(/<!--[\s\S]*?PART 2 OF 8[\s\S]*?-->\s*$/i, '')
+    .trim();
+  const RAW_PART_2_BODY = (() => {
+    const chunks = [];
+    for (const node of document.body.childNodes) {
+      if (node.id === 'part-3') break;
+      if (node.nodeType === 1) chunks.push(node.outerHTML);
+      else if (node.nodeType === 3) chunks.push(node.nodeValue);
+      else if (node.nodeType === 8) chunks.push(`<!--${node.nodeValue}-->`);
+    }
+    return chunks.join('').trim();
+  })();
+
+  if (!ENGINE_OK) {
+    cardEl.innerHTML = '<h1>Unable to load 3D engine</h1><p>Three.js failed to load. Please check your connection and press Preview again.</p>';
+  }
+
+  // DOM references
+  const hudRow = document.getElementById('hud-row');
+  const barsEl = document.getElementById('bars');
+  const fxBtn = document.getElementById('fx-btn');
+  const atmoBtn = document.getElementById('atmo-btn');
+  const cloudBtn = document.getElementById('cloud-btn');
+  const audioBtn = document.getElementById('audio-btn');
+  const menuBtn = document.getElementById('menu-btn');
+  const toastEl = document.getElementById('toast');
+  const codeBtn = document.getElementById('code-btn');
+  const codeModal = document.getElementById('code-modal');
+
+  // Safe sandboxed localStorage helpers
+  function readStore(key, fallback) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (err) {
+      return fallback;
+    }
+  }
+  function writeStore(key, val) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(val));
+    } catch (err) {
+      // Ignore storage quota or iframe restrictions
+    }
+  }
+
+  // Toast helper
+  let toastTimer = 0;
+  function showToast(text, duration = 2200) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), duration);
+  }
+
+  // Deterministic math, noise, and color utilities (declared early to prevent TDZ errors)
+  const noise2 = (a, b) => {
+    const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const smoothLerp = (a, b, t) => a + (b - a) * t * t * (3 - 2 * t);
+  function valueNoise(x, y) {
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const u = x - i;
+    const v = y - j;
+    return smoothLerp(
+      smoothLerp(noise2(i, j), noise2(i + 1, j), u),
+      smoothLerp(noise2(i, j + 1), noise2(i + 1, j + 1), u),
+      v
+    );
+  }
+  // Overflow-proof 32-bit hash supporting arbitrarily huge level numbers (e.g. 365255658+)
+  function hash32(n) {
+    const num = Math.max(0, Math.floor(Number(n) || 0));
+    let h = (num % 0x100000000) ^ Math.imul(Math.floor(num / 0x100000000) | 0, 0x9e3779b1);
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+  function hexToRgb(hex) {
+    const h = String(hex || '#ffffff').replace('#', '');
+    const n = parseInt(h.length === 3 ? h.replace(/(.)/g, '$1$1') : h, 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function lerpHex(a, b, t) {
+    const c1 = hexToRgb(a);
+    const c2 = hexToRgb(b);
+    const k = Math.max(0, Math.min(1, t));
+    const r = Math.round(c1[0] + (c2[0] - c1[0]) * k);
+    const g = Math.round(c1[1] + (c2[1] - c1[1]) * k);
+    const bl = Math.round(c1[2] + (c2[2] - c1[2]) * k);
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1);
+  }
+  function ensureUv2(geo) {
+    if (geo && geo.attributes && geo.attributes.uv && !geo.attributes.uv2) {
+      geo.setAttribute('uv2', new THREE.BufferAttribute(new Float32Array(geo.attributes.uv.array), 2));
+    }
+    return geo;
+  }
+
+  // Handcrafted Levels 1–5 (with atmospheric scattering + cloud profiles)
+  const LEVELS = [
+    {
+      num: 1, name: 'Sunlit Gorge',
+      baseSpeed: 30, maxSpeed: 40, widthBase: 18, curveAmp: 16,
+      spawnRate: 1.75, foeSpeed: 10, spireDensity: 0.24, archStep: 120,
+      targetDist: 800, targetKills: 5,
+      bg: '#9fd0ee', fog: '#c99578', skyTint: '#72b6ea', horizon: '#f3b98e',
+      cloudLit: '#ffe2c2', cloudDark: '#8c696d',
+      hemiSky: '#ffd9b8', hemiGnd: '#5a2c24', sunCol: '#ffb36c',
+      rockTint: '#ffffff', groundCol: '#5d3222',
+      sunAz: 0.26, sunEl: 0.22, rayleigh: 1.0, mie: 1.0, mieG: 0.76, ozone: 0.85,
+      sunInt: 24.0, atmoDensity: 0.0052, hazeHeight: 28, exposure: 2.25,
+      cloudCov: 0.44, cloudDens: 0.90
+    },
+    {
+      num: 2, name: 'Redrock Narrows',
+      baseSpeed: 34, maxSpeed: 46, widthBase: 16.5, curveAmp: 19,
+      spawnRate: 1.45, foeSpeed: 13, spireDensity: 0.34, archStep: 105,
+      targetDist: 1000, targetKills: 8,
+      bg: '#9ec0db', fog: '#c87e62', skyTint: '#6ca0d6', horizon: '#f19c70',
+      cloudLit: '#ffd2a8', cloudDark: '#7a5256',
+      hemiSky: '#ffc79e', hemiGnd: '#59231d', sunCol: '#ff9652',
+      rockTint: '#ffd8cc', groundCol: '#51241a',
+      sunAz: -0.34, sunEl: 0.16, rayleigh: 1.15, mie: 1.4, mieG: 0.79, ozone: 1.35,
+      sunInt: 23.0, atmoDensity: 0.0062, hazeHeight: 24, exposure: 2.2,
+      cloudCov: 0.50, cloudDens: 0.98
+    },
+    {
+      num: 3, name: 'Crimson Gauntlet',
+      baseSpeed: 38, maxSpeed: 52, widthBase: 15, curveAmp: 21,
+      spawnRate: 1.2, foeSpeed: 16, spireDensity: 0.44, archStep: 96,
+      targetDist: 1200, targetKills: 12,
+      bg: '#8a8fb5', fog: '#ab6358', skyTint: '#596aa8', horizon: '#e67d5e',
+      cloudLit: '#ffbd99', cloudDark: '#5b3949',
+      hemiSky: '#ffa889', hemiGnd: '#471a20', sunCol: '#ff7342',
+      rockTint: '#ffc4b8', groundCol: '#3f1918',
+      sunAz: 0.42, sunEl: 0.11, rayleigh: 1.35, mie: 1.85, mieG: 0.82, ozone: 2.1,
+      sunInt: 21.5, atmoDensity: 0.0074, hazeHeight: 21, exposure: 2.1,
+      cloudCov: 0.58, cloudDens: 1.12
+    },
+    {
+      num: 4, name: 'Shadow Ravine',
+      baseSpeed: 42, maxSpeed: 58, widthBase: 14, curveAmp: 22.5,
+      spawnRate: 0.98, foeSpeed: 19, spireDensity: 0.52, archStep: 92,
+      targetDist: 1400, targetKills: 16,
+      bg: '#556085', fog: '#6e526b', skyTint: '#364679', horizon: '#b86c79',
+      cloudLit: '#f2ac9c', cloudDark: '#392b47',
+      hemiSky: '#c7a4c4', hemiGnd: '#2b1b2b', sunCol: '#f29078',
+      rockTint: '#d8cce8', groundCol: '#241826',
+      sunAz: -0.22, sunEl: 0.08, rayleigh: 1.6, mie: 1.25, mieG: 0.80, ozone: 2.8,
+      sunInt: 19.5, atmoDensity: 0.0078, hazeHeight: 19, exposure: 2.0,
+      cloudCov: 0.64, cloudDens: 1.20
+    },
+    {
+      num: 5, name: 'Apex Overdrive',
+      baseSpeed: 46, maxSpeed: 64, widthBase: 13.5, curveAmp: 24,
+      spawnRate: 0.82, foeSpeed: 22, spireDensity: 0.56, archStep: 88,
+      targetDist: 1600, targetKills: 20,
+      bg: '#8cb3d6', fog: '#d99a5b', skyTint: '#4f92d6', horizon: '#ffc86e',
+      cloudLit: '#fff0bf', cloudDark: '#6b4e5a',
+      hemiSky: '#ffe3a8', hemiGnd: '#4f2818', sunCol: '#ffd06b',
+      rockTint: '#ffe8d2', groundCol: '#4a2915',
+      sunAz: 0.14, sunEl: 0.25, rayleigh: 1.05, mie: 1.55, mieG: 0.83, ozone: 1.5,
+      sunInt: 26.0, atmoDensity: 0.0058, hazeHeight: 30, exposure: 2.3,
+      cloudCov: 0.52, cloudDens: 1.06
+    }
+  ];
+
+  // Secret Level 1 (unlocked by clicking "3D" 3 times)
+  const SECRET_LEVEL = {
+    num: 0, name: 'Aurora Vault', secret: true, sky: false, endless: false,
+    baseSpeed: 44, maxSpeed: 62, widthBase: 15.5, curveAmp: 21,
+    spawnRate: 0.92, foeSpeed: 20, spireDensity: 0.45, archStep: 90,
+    targetDist: 1500, targetKills: 15, bonusScore: 25,
+    boltColor: '#2dd4bf',
+    bg: '#1c4d54', fog: '#2a7f78', skyTint: '#115e59', horizon: '#5eead4',
+    cloudLit: '#fef08a', cloudDark: '#134e4a',
+    hemiSky: '#99f6e4', hemiGnd: '#164e63', sunCol: '#fde047',
+    rockTint: '#9ef2dc', groundCol: '#0f2f33',
+    sunAz: 0.30, sunEl: 0.28, rayleigh: 1.45, mie: 1.3, mieG: 0.81, ozone: 2.4,
+    sunInt: 25.0, atmoDensity: 0.0055, hazeHeight: 30, exposure: 2.35,
+    cloudCov: 0.56, cloudDens: 1.02
+  };
+
+  // Secret Level 2 (unlocked by clicking "Flyer" 3 times — open sky flight!)
+  const SKY_SECRET_LEVEL = {
+    num: 0, name: 'Stratos Drift', secret: true, sky: true, endless: false,
+    baseSpeed: 46, maxSpeed: 66, widthBase: 34, curveAmp: 0,
+    spawnRate: 0.95, foeSpeed: 20, spireDensity: 0, archStep: 9999,
+    targetDist: 1600, targetKills: 16, bonusScore: 30,
+    boltColor: '#38bdf8',
+    bg: '#66b9f2', fog: '#d7eeff', skyTint: '#1d78d8', horizon: '#fff4d6',
+    cloudLit: '#ffffff', cloudDark: '#7ca2c9',
+    hemiSky: '#e0f2fe', hemiGnd: '#bae6fd', sunCol: '#ffe285',
+    rockTint: '#ffffff', groundCol: '#c4def5',
+    sunAz: -0.22, sunEl: 0.34, rayleigh: 1.15, mie: 1.25, mieG: 0.78, ozone: 0.95,
+    sunInt: 27.0, atmoDensity: 0.0032, hazeHeight: 42, exposure: 2.4,
+    cloudCov: 0.62, cloudDens: 1.15
+  };
+
+  const PROC_ADJ = [
+    'Obsidian', 'Gilded', 'Solar', 'Basalt', 'Cobalt', 'Amber',
+    'Stormy', 'Radiant', 'Cinder', 'Jade', 'Sunken', 'Iron',
+    'Mirage', 'Tempest', 'Crimson', 'Verdant', 'Echoing', 'Blazing'
+  ];
+  const PROC_NOUN = [
+    'Chasm', 'Spire', 'Rift', 'Gorge', 'Pass', 'Abyss',
+    'Canyon', 'Ridge', 'Hollow', 'Gulch', 'Trench', 'Overlook',
+    'Mesa', 'Basin', 'Run', 'Gauntlet'
+  ];
+
+  function getCloudProfile(p) {
+    if (p && p.cloudCov !== undefined && p.cloudDens !== undefined) {
+      return { cov: p.cloudCov, dens: p.cloudDens };
+    }
+    if (p === SKY_SECRET_LEVEL) return { cov: 0.62, dens: 1.15 };
+    if (p === SECRET_LEVEL) return { cov: 0.56, dens: 1.02 };
+    const idx = LEVELS.indexOf(p);
+    if (idx === 0) return { cov: 0.44, dens: 0.90 };
+    if (idx === 1) return { cov: 0.50, dens: 0.98 };
+    if (idx === 2) return { cov: 0.58, dens: 1.12 };
+    if (idx === 3) return { cov: 0.64, dens: 1.20 };
+    if (idx === 4) return { cov: 0.52, dens: 1.06 };
+    return { cov: 0.48, dens: 0.96 };
+  }
+
+  function blendPalettes(p1, p2, t) {
+    const f = Math.max(0, Math.min(1, t));
+    const c1 = getCloudProfile(p1);
+    const c2 = getCloudProfile(p2);
+    return {
+      bg: lerpHex(p1.bg, p2.bg, f),
+      fog: lerpHex(p1.fog, p2.fog, f),
+      skyTint: lerpHex(p1.skyTint, p2.skyTint, f),
+      horizon: lerpHex(p1.horizon, p2.horizon, f),
+      cloudLit: lerpHex(p1.cloudLit, p2.cloudLit, f),
+      cloudDark: lerpHex(p1.cloudDark, p2.cloudDark, f),
+      hemiSky: lerpHex(p1.hemiSky, p2.hemiSky, f),
+      hemiGnd: lerpHex(p1.hemiGnd, p2.hemiGnd, f),
+      sunCol: lerpHex(p1.sunCol, p2.sunCol, f),
+      rockTint: lerpHex(p1.rockTint || '#ffffff', p2.rockTint || '#ffffff', f),
+      groundCol: lerpHex(p1.groundCol, p2.groundCol, f),
+      sunAz: p1.sunAz + (p2.sunAz - p1.sunAz) * f,
+      sunEl: p1.sunEl + (p2.sunEl - p1.sunEl) * f,
+      rayleigh: p1.rayleigh + (p2.rayleigh - p1.rayleigh) * f,
+      mie: p1.mie + (p2.mie - p1.mie) * f,
+      mieG: p1.mieG + (p2.mieG - p1.mieG) * f,
+      ozone: p1.ozone + (p2.ozone - p1.ozone) * f,
+      sunInt: p1.sunInt + (p2.sunInt - p1.sunInt) * f,
+      atmoDensity: p1.atmoDensity + (p2.atmoDensity - p1.atmoDensity) * f,
+      hazeHeight: p1.hazeHeight + (p2.hazeHeight - p1.hazeHeight) * f,
+      exposure: p1.exposure + (p2.exposure - p1.exposure) * f,
+      cloudCov: c1.cov + (c2.cov - c1.cov) * f,
+      cloudDens: c1.dens + (c2.dens - c1.dens) * f
+    };
+  }
+
+  function buildLevel(num, endless, secret, skySecret) {
+    if (skySecret) return Object.assign({}, SKY_SECRET_LEVEL);
+    if (secret) return Object.assign({}, SECRET_LEVEL);
+    if (endless) {
+      return Object.assign({}, LEVELS[0], {
+        num: 0,
+        name: 'Infinite Canyon',
+        endless: true,
+        secret: false,
+        sky: false,
+        baseSpeed: 34,
+        maxSpeed: 76,
+        widthBase: 17,
+        curveAmp: 18,
+        spawnRate: 1.5,
+        foeSpeed: 12,
+        spireDensity: 0.30,
+        archStep: 105,
+        targetDist: Infinity,
+        targetKills: Infinity
+      });
+    }
+    const n = Math.max(1, Math.floor(Number(num) || 1));
+    if (n <= LEVELS.length) {
+      return Object.assign({}, LEVELS[n - 1], { endless: false, secret: false, sky: false });
+    }
+    // Unlimited procedural levels (works smoothly even at level 365255658+)
+    const h1 = hash32(n);
+    const h2 = hash32(n + 7919);
+    const h3 = hash32(n + 3571);
+    const i1 = h1 % LEVELS.length;
+    const i2 = (i1 + 1 + (h2 % (LEVELS.length - 1))) % LEVELS.length;
+    const mixT = (h3 % 100) / 100;
+    const pal = blendPalettes(LEVELS[i1], LEVELS[i2], mixT);
+    const adj = PROC_ADJ[h1 % PROC_ADJ.length];
+    const noun = PROC_NOUN[h2 % PROC_NOUN.length];
+    const ramp = Math.min(1, (n - 5) / 40);
+    return Object.assign({}, pal, {
+      num: n,
+      name: `${adj} ${noun}`,
+      endless: false,
+      secret: false,
+      sky: false,
+      baseSpeed: 46 + ramp * 16,
+      maxSpeed: 64 + ramp * 16,
+      widthBase: Math.max(11.6, 13.5 - ramp * 1.9),
+      curveAmp: 22 + ((h3 % 5) * 0.9),
+      spawnRate: Math.max(0.58, 0.82 - ramp * 0.24),
+      foeSpeed: 22 + ramp * 8,
+      spireDensity: Math.min(0.62, 0.48 + (h1 % 14) * 0.01),
+      archStep: 84 + (h2 % 22),
+      targetDist: 1600 + Math.min(1400, (n - 5) * 45 + (h3 % 5) * 60),
+      targetKills: 20 + Math.min(25, Math.floor((n - 5) * 0.8) + (h1 % 5))
+    });
+  }
+
+  // Persistent progression
+  let progress = readStore('cf3d_progress_v2', null) || {
+    highest: 1,
+    cleared: {},
+    secretUnlocked: false,
+    skySecretUnlocked: false
+  };
+  let records = readStore('cf3d_records_v2', null) || { dist: 0, kills: 0, score: 0 };
+
+  function saveProgress() { writeStore('cf3d_progress_v2', progress); }
+  function saveRecords(dVal, kVal, sVal) {
+    let improved = false;
+    if (dVal > (records.dist || 0)) { records.dist = dVal; improved = true; }
+    if (kVal > (records.kills || 0)) { records.kills = kVal; improved = true; }
+    if (sVal > (records.score || 0)) { records.score = sVal; improved = true; }
+    if (improved) writeStore('cf3d_records_v2', records);
+    return improved;
+  }
+
+  // Runtime state
+  let atmoOn = true;
+  let cloudsOn = true;
+  let fxOn = true;
+  let cloudTime = 0;
+  let lastTime = 0;
+  let codeModalOpen = false;
+
+  let lvNum = 1;
+  let endlessMode = false;
+  let secretMode = false;
+  let skySecretMode = false;
+  let lv = buildLevel(1, false, false, false);
+  let activePal = blendPalettes(lv, lv, 0);
+
+  let state = 'start'; // 'start' | 'play' | 'clear' | 'over'
+  let dist = 0;
+  let seed = Math.random() * 1000;
+  let px = 0;
+  let py = 8;
+  let prevPx = 0;
+  let roll = 0;
+  let score = 0;
+  let lives = 3;
+  let safe = 0;
+  let cool = 0;
+  let spawnTimer = 1.5;
+  let levelKills = 0;
+  let nextKillBonus = 10;
+  let nextDistBonus = 1000;
+  let newRecord = false;
+  let zoneBlendIdx = -1;
+
+  let secretTaps = 0;
+  let flyerTaps = 0;
+  let camShake = 0;
+  let wingSide = 1;
+  let curSpeed = LEVELS[0].baseSpeed;
+  let muted = !!readStore('cf3d_muted_v1', false);
+  let foes = [];
+  let shots = [];
+  const keys = {};
+
+  // Canyon geometry path functions
+  const cx = d => (lv.sky ? 0 : lv.curveAmp * Math.sin(d / 72 + seed) + (lv.curveAmp * 0.44) * Math.sin(d / 31 + seed * 2));
+  const hw = d => {
+    if (lv.sky) return 34;
+    if (lv.endless) return Math.max(9.0, 17.5 - d / 560);
+    return Math.max(9.2, lv.widthBase - d / 320);
+  };
+  const rockDisp = (d, j, side) => {
+    const x = d + seed * 97 + side * 5000;
+    return valueNoise(x / 37, j / 3) * 8.5 + valueNoise(x / 13, j / 1.5) * 3.8 + valueNoise(x / 5, j) * 1.9;
+  };
+</script>
+
+<!-- ========================================================================
+     PART 4 OF 8: Renderer, Post-Processing & Atmospheric Sky Dome
+     ======================================================================== -->
+<script id="part-4" data-part="4" data-title="Renderer, Post-Processing & Atmospheric Sky Dome">
+'use strict';
+
+  // Renderer, Scene, Camera, Lighting
+  const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  document.body.appendChild(R.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(LEVELS[0].bg);
+  scene.fog = new THREE.FogExp2(LEVELS[0].fog, 0.0085);
+
+  const cam = new THREE.PerspectiveCamera(70, 1, 0.1, 460);
+  const hemi = new THREE.HemisphereLight(LEVELS[0].hemiSky, LEVELS[0].hemiGnd, 0.72);
+  scene.add(hemi);
+  const sunLight = new THREE.DirectionalLight(LEVELS[0].sunCol, 1.08);
+  sunLight.position.set(1, 1, 0.6);
+  scene.add(sunLight);
+
+  // Post-processing (guarded in try/catch for constrained iframes)
+  let composer = null;
+  let fxPass = null;
+  try {
+    if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass && THREE.ShaderPass) {
+      composer = new THREE.EffectComposer(R);
+      composer.addPass(new THREE.RenderPass(scene, cam));
+      const w0 = Math.max(1, window.innerWidth || 1);
+      const h0 = Math.max(1, window.innerHeight || 1);
+      composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(w0, h0), 0.30, 0.42, 0.90));
+      fxPass = new THREE.ShaderPass({
+        uniforms: {
+          tDiffuse: { value: null },
+          amount: { value: 0 },
+          time: { value: 0 },
+          sun: { value: new THREE.Vector2(-2, -2) },
+          sunCol: { value: new THREE.Color(LEVELS[0].sunCol) }
+        },
+        vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+        fragmentShader: `
+          uniform sampler2D tDiffuse;
+          uniform float amount, time;
+          uniform vec2 sun;
+          uniform vec3 sunCol;
+          varying vec2 vUv;
+          void main(){
+            vec2 d = vUv - 0.5;
+            float r = length(d);
+            vec3 col = vec3(0.0);
+            for (int i = 0; i < 6; i++) {
+              vec2 uvS = clamp(vUv - d * float(i) * amount * r * 0.018, 0.0, 1.0);
+              col += texture2D(tDiffuse, uvS).rgb;
+            }
+            col /= 6.0;
+            vec2 march = (sun - vUv) / 28.0;
+            vec2 q = vUv;
+            float shaft = 0.0;
+            float weight = 1.0;
+            for (int i = 0; i < 28; i++) {
+              q += march;
+              vec2 qc = clamp(q, 0.0, 1.0);
+              float lum = dot(texture2D(tDiffuse, qc).rgb, vec3(0.333));
+              shaft += smoothstep(0.68, 0.96, lum) * weight * step(length((qc - sun) * vec2(0.65, 1.0)), 0.32);
+              weight *= 0.955;
+            }
+            col += sunCol * shaft * 0.0085;
+            float ray = fract(sin(floor(atan(d.y, d.x) * 60.0) * 91.7 + floor(time * 14.0) * 7.3) * 43758.5453);
+            col += step(0.935, ray) * smoothstep(0.35, 0.72, r) * amount * 0.09;
+            if (sun.x > 0.0 && sun.x < 1.0 && sun.y > 0.0 && sun.y < 1.0) {
+              float seen = smoothstep(0.80, 0.97, dot(texture2D(tDiffuse, sun).rgb, vec3(0.333)));
+              vec2 axis = vec2(0.5) - sun;
+              for (int i = 1; i < 5; i++) {
+                float g = length(vUv - sun - axis * float(i) * 0.45);
+                col += sunCol * smoothstep(0.024 * float(i), 0.0, g) * 0.22 * seen;
+              }
+              col += sunCol * exp(-abs(vUv.y - sun.y) * 90.0) * exp(-abs(vUv.x - sun.x) * 4.0) * 0.12 * seen;
+            }
+            float luma = dot(col, vec3(0.299, 0.587, 0.114));
+            col = mix(vec3(luma), col, 1.10);
+            col *= mix(vec3(0.94, 0.89, 1.04), vec3(1.04, 0.99, 0.92), smoothstep(0.1, 0.82, luma));
+            col = mix(col, col * col * (3.0 - 2.0 * col), 0.26);
+            col = col / (1.0 + max(col - 0.78, 0.0) * 0.45);
+            col *= 1.0 - smoothstep(0.36, 0.86, r) * 0.24;
+            gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+          }`
+      });
+      composer.addPass(fxPass);
+    }
+  } catch (err) {
+    composer = null;
+    fxPass = null;
+  }
+
+  function safeResize() {
+    const w = Math.max(1, window.innerWidth || 1);
+    const h = Math.max(1, window.innerHeight || 1);
+    R.setSize(w, h);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    if (composer) {
+      try { composer.setSize(w, h); } catch (err) { /* ignore */ }
+    }
+  }
+  window.addEventListener('resize', safeResize);
+  safeResize();
+
+  // Shared Atmospheric Scattering Uniforms (Three.js r128 safe)
+  const sunDirVec = new THREE.Vector3(0.25, 0.22, -1).normalize();
+  const atmoUniforms = {
+    uAtmoOn: { value: 1.0 },
+    uSunDir: { value: sunDirVec },
+    uSunCol: { value: new THREE.Color(LEVELS[0].sunCol) },
+    uSkyTint: { value: new THREE.Color(LEVELS[0].skyTint) },
+    uHorizon: { value: new THREE.Color(LEVELS[0].horizon) },
+    uGroundCol: { value: new THREE.Color(LEVELS[0].groundCol) },
+    uRayleigh: { value: LEVELS[0].rayleigh },
+    uMie: { value: LEVELS[0].mie },
+    uMieG: { value: LEVELS[0].mieG },
+    uOzone: { value: LEVELS[0].ozone },
+    uAtmoDensity: { value: LEVELS[0].atmoDensity },
+    uHazeHeight: { value: LEVELS[0].hazeHeight }
+  };
+
+  function applyAerialPerspective(material, key) {
+    material.customProgramCacheKey = () => 'canyon_atmo_std_v3_' + (key || 'std');
+    material.onBeforeCompile = shader => {
+      shader.uniforms.uApOn = atmoUniforms.uAtmoOn;
+      shader.uniforms.uApSunDir = atmoUniforms.uSunDir;
+      shader.uniforms.uApSunCol = atmoUniforms.uSunCol;
+      shader.uniforms.uApSkyTint = atmoUniforms.uSkyTint;
+      shader.uniforms.uApHorizon = atmoUniforms.uHorizon;
+      shader.uniforms.uApRayleigh = atmoUniforms.uRayleigh;
+      shader.uniforms.uApMie = atmoUniforms.uMie;
+      shader.uniforms.uApMieG = atmoUniforms.uMieG;
+      shader.uniforms.uApOzone = atmoUniforms.uOzone;
+      shader.uniforms.uApDensity = atmoUniforms.uAtmoDensity;
+      shader.uniforms.uApHazeH = atmoUniforms.uHazeHeight;
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vApWorldPos;'
+        )
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+           vec4 apWp = vec4(transformed, 1.0);
+           #ifdef USE_INSTANCING
+             apWp = instanceMatrix * apWp;
+           #endif
+           apWp = modelMatrix * apWp;
+           vApWorldPos = apWp.xyz;`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+           varying vec3 vApWorldPos;
+           uniform float uApOn, uApRayleigh, uApMie, uApMieG, uApOzone, uApDensity, uApHazeH;
+           uniform vec3 uApSunDir, uApSunCol, uApSkyTint, uApHorizon;`
+        )
+        .replace(
+          '#include <fog_fragment>',
+          `if (uApOn > 0.5) {
+             vec3 apDiff = vApWorldPos - cameraPosition;
+             float apDist = length(apDiff);
+             vec3 apDir = apDist > 0.0001 ? apDiff / apDist : vec3(0.0, 0.0, -1.0);
+             float apH0 = max(cameraPosition.y, 0.0);
+             float apH1 = max(vApWorldPos.y, 0.0);
+             float apH = max(uApHazeH, 4.0);
+             float apAvgExp = 0.5 * (exp(-apH0 / apH) + exp(-apH1 / apH));
+             float apOpt = apDist * uApDensity * (0.45 + 0.95 * apAvgExp);
+             vec3 apBeta = (vec3(0.046, 0.112, 0.268) * uApRayleigh + vec3(0.016) * uApMie) * 4.2 + vec3(0.022, 0.024, 0.004) * uApOzone * 2.5;
+             vec3 apTrans = exp(-apBeta * apOpt * 0.65);
+             float apMu = clamp(dot(apDir, normalize(uApSunDir)), -1.0, 1.0);
+             float apG = clamp(uApMieG, 0.0, 0.9);
+             float apG2 = apG * apG;
+             float apMieP = (1.0 - apG2) / max(pow(max(1.0 + apG2 - 2.0 * apG * apMu, 0.0001), 1.5), 0.001);
+             vec3 apInScat = mix(uApHorizon, uApSkyTint, clamp(0.18 + max(apDir.y, 0.0) * 0.5, 0.0, 0.62));
+             apInScat += uApSunCol * clamp(apMieP * 0.16, 0.0, 0.65) * clamp(uApMie * 0.55, 0.15, 0.9);
+             float apBlend = clamp(1.0 - exp(-apOpt * 0.95), 0.0, 0.94);
+             gl_FragColor.rgb = mix(gl_FragColor.rgb * mix(vec3(1.0), apTrans, 0.48), apInScat, apBlend);
+           } else {
+             ${THREE.ShaderChunk.fog_fragment}
+           }`
+        );
+    };
+    return material;
+  }
+
+  // Physically inspired Rayleigh + Mie + Ozone atmospheric scattering sky dome
+  // with spherical-shell raymarched volumetric cumulus clouds & high cirrus wisps
+  const skyUniforms = {
+    travel: { value: 0 },
+    uTime: { value: 0 },
+    uCloudsOn: { value: 1.0 },
+    uCloudCov: { value: 0.44 },
+    uCloudDens: { value: 0.90 },
+    sunDir: { value: sunDirVec },
+    uSkyTint: atmoUniforms.uSkyTint,
+    uHorizon: atmoUniforms.uHorizon,
+    uSunCol: atmoUniforms.uSunCol,
+    uCloudLit: { value: new THREE.Color(LEVELS[0].cloudLit) },
+    uCloudDark: { value: new THREE.Color(LEVELS[0].cloudDark) },
+    uGroundCol: atmoUniforms.uGroundCol,
+    uRayleigh: atmoUniforms.uRayleigh,
+    uMie: atmoUniforms.uMie,
+    uMieG: atmoUniforms.uMieG,
+    uOzone: atmoUniforms.uOzone,
+    uSunInt: { value: 24.0 },
+    uExposure: { value: 2.25 },
+    uAtmoOn: atmoUniforms.uAtmoOn
+  };
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: skyUniforms,
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 sunDir, uSkyTint, uHorizon, uSunCol, uCloudLit, uCloudDark, uGroundCol;
+      uniform float travel, uTime, uCloudsOn, uCloudCov, uCloudDens;
+      uniform float uRayleigh, uMie, uMieG, uOzone, uSunInt, uExposure, uAtmoOn;
+      varying vec3 vDir;
+
+      float h3(vec3 p) {
+        return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+      }
+      float vn(vec3 p) {
+        vec3 i = floor(p);
+        vec3 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x),
+              mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+          mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x),
+              mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y),
+          f.z
+        );
+      }
+      float cloudBase(vec3 p, float hNorm) {
+        vec3 q = p / 56.0;
+        float n1 = vn(q);
+        float n2 = vn(q * 2.17 + vec3(3.1, 1.7, 5.2));
+        float billow = 1.0 - abs(n2 * 2.0 - 1.0);
+        float shape = n1 * 0.62 + mix(n2, billow, 0.35) * 0.38;
+        float hProf = smoothstep(0.0, 0.20, hNorm) * smoothstep(1.0, 0.36, hNorm);
+        float covBias = mix(0.60, 0.41, clamp(uCloudCov, 0.0, 1.0)) + hNorm * 0.10;
+        return clamp((shape - covBias) * 4.9, 0.0, 1.0) * hProf;
+      }
+      float cloudDetail(vec3 p, float hNorm) {
+        float baseD = cloudBase(p, hNorm);
+        if (baseD <= 0.002) return 0.0;
+        vec3 q = p / 56.0;
+        float d1 = vn(q * 4.65 + vec3(7.4, 2.3, 1.9));
+        float d2 = vn(q * 9.30 + vec3(1.1, 4.9, 6.2));
+        float erode = (1.0 - (d1 * 0.68 + d2 * 0.32)) * 0.42 * (1.0 - baseD * 0.55);
+        return max(0.0, baseD - erode * 0.48) * uCloudDens;
+      }
+      void main() {
+        vec3 d = normalize(vDir);
+        vec3 s = normalize(sunDir);
+        float c = clamp(dot(d, s), -1.0, 1.0);
+        vec3 col;
+
+        if (uAtmoOn > 0.5) {
+          float mu = max(d.y, 0.0);
+          float airMass = 1.0 / (mu + 0.11);
+          float sunMass = 1.0 / (max(s.y, 0.0) + 0.14);
+
+          vec3 betaR = vec3(0.046, 0.112, 0.268) * uRayleigh;
+          vec3 betaM = vec3(0.015) * uMie;
+          vec3 betaO = vec3(0.022, 0.024, 0.004) * uOzone;
+          vec3 ext = max(betaR + betaM + betaO, vec3(0.0001));
+
+          float pr = 0.75 * (1.0 + c * c);
+          float g = clamp(uMieG, 0.0, 0.92);
+          float g2 = g * g;
+          float pm = (1.0 - g2) / max(pow(max(1.0 + g2 - 2.0 * g * c, 0.0001), 1.5), 0.001);
+
+          vec3 sunTrans = exp(-ext * min(sunMass * 0.55, 4.5));
+          vec3 scat = (betaR * pr + betaM * pm) / ext;
+          col = scat * (1.0 - exp(-ext * min(airMass, 8.5))) * (uSunInt * 0.085) * mix(vec3(1.0), sunTrans, 0.55);
+          col = mix(col, uSkyTint * 0.95, 0.24 * smoothstep(0.0, 0.55, mu));
+          col = mix(uHorizon, col, smoothstep(0.0, 0.28, mu));
+          col += uSunCol * exp(-mu * 4.2) * 0.34;
+
+          float belt = exp(-pow((mu - 0.14) / 0.16, 2.0)) * clamp(uOzone * 0.12, 0.0, 0.42);
+          col = mix(col, mix(uSkyTint * 0.55, uHorizon * 0.85, 0.5), belt * 0.45);
+
+          float disc = smoothstep(0.9989, 0.99965, c);
+          float corona = pow(max(c, 0.0), 42.0) * 0.45 + pow(max(c, 0.0), 220.0) * 0.75;
+          col += uSunCol * (disc * 3.0 + corona * clamp(uMie * 0.45, 0.1, 1.0));
+
+          if (d.y < 0.0) {
+            col = mix(uHorizon * 0.85, uGroundCol, smoothstep(0.0, -0.35, d.y));
+          }
+          col = vec3(1.0) - exp(-max(col, vec3(0.0)) * (uExposure * 0.55));
+        } else {
+          col = mix(uHorizon, uSkyTint, smoothstep(-0.02, 0.55, d.y));
+          col += uSunCol * smoothstep(0.9988, 0.9996, c) * 1.4;
+          if (d.y < 0.0) col = mix(uHorizon, uGroundCol, smoothstep(0.0, -0.3, d.y));
+        }
+
+        // Curved spherical-shell volumetric clouds (high cirrus + raymarched cumulus)
+        if (uCloudsOn > 0.5 && d.y > -0.01) {
+          float bE = 900.0 * max(d.y, 0.0);
+          float rE2 = 900.0 * 900.0;
+          float cloudShift = mod(travel * 0.46, 4800.0);
+          vec3 wind = vec3(uTime * 3.6, 0.0, -cloudShift - uTime * 4.8);
+
+          if (d.y > 0.03) {
+            float tCir = -bE + sqrt(max(bE * bE - (rE2 - 1095.0 * 1095.0), 0.0));
+            vec3 pCir = vec3(0.0, 900.0, 0.0) + d * min(tCir, 640.0) + vec3(wind.x * 0.65, 0.0, wind.z * 0.45);
+            vec3 qCir = pCir * vec3(0.0085, 0.02, 0.019);
+            float cirN = vn(qCir) * 0.62 + vn(qCir * 2.4 + vec3(5.2, 0.0, 2.7)) * 0.38;
+            float cirAlpha = smoothstep(0.56, 0.80, cirN) * smoothstep(0.03, 0.19, d.y) * 0.42;
+            vec3 cirCol = mix(uCloudLit, uSunCol, pow(max(c, 0.0), 6.0) * 0.55);
+            col = mix(col, cirCol, cirAlpha);
+          }
+
+          float tBot = -bE + sqrt(max(bE * bE - (rE2 - 950.0 * 950.0), 0.0));
+          float tTop = -bE + sqrt(max(bE * bE - (rE2 - 1022.0 * 1022.0), 0.0));
+          float marchLen = min(tTop - tBot, 210.0);
+          float stepLen = marchLen / 24.0;
+          float t = tBot + stepLen * h3(d * 131.7 + fract(uTime * 0.13));
+          float trans = 1.0;
+          vec3 cloud = vec3(0.0);
+
+          float gF = 0.72;
+          float gB = -0.32;
+          float hgF = (1.0 - gF * gF) / max(pow(max(1.0 + gF * gF - 2.0 * gF * c, 0.0001), 1.5), 0.001);
+          float hgB = (1.0 - gB * gB) / max(pow(max(1.0 + gB * gB - 2.0 * gB * c, 0.0001), 1.5), 0.001);
+          float phase = 0.62 + 0.28 * clamp(hgF, 0.0, 3.0) + 0.15 * hgB;
+          vec3 sunMix = uCloudLit * mix(vec3(1.0), uSunCol * 1.25, 0.42);
+
+          for (int i = 0; i < 24; i++) {
+            if (trans < 0.025) break;
+            vec3 pSphere = vec3(0.0, 900.0, 0.0) + d * t;
+            float hNorm = clamp((length(pSphere) - 950.0) / 72.0, 0.0, 1.0);
+            vec3 pSample = pSphere + wind;
+            float den = cloudDetail(pSample, hNorm);
+            if (den > 0.004) {
+              float lOd = 0.0;
+              vec3 lp1 = pSphere + s * 9.0;
+              vec3 lp2 = pSphere + s * 22.0;
+              vec3 lp3 = pSphere + s * 42.0;
+              lOd += cloudBase(lp1 + wind, clamp((length(lp1) - 950.0) / 72.0, 0.0, 1.0)) * 0.42;
+              lOd += cloudBase(lp2 + wind, clamp((length(lp2) - 950.0) / 72.0, 0.0, 1.0)) * 0.72;
+              lOd += cloudBase(lp3 + wind, clamp((length(lp3) - 950.0) / 72.0, 0.0, 1.0)) * 0.95;
+              lOd *= uCloudDens * 2.1;
+
+              float lightE = exp(-lOd * 1.55) * 0.72 + exp(-lOd * 0.38) * 0.28;
+              float powder = 0.72 + 0.42 * (1.0 - exp(-den * stepLen * 0.42));
+              float silver = pow(max(c, 0.0), 10.0) * exp(-lOd * 0.9) * 0.85;
+              vec3 amb = mix(uCloudDark, mix(uSkyTint, uCloudLit, 0.38), smoothstep(0.0, 0.88, hNorm));
+              vec3 shade = amb * 0.50 + sunMix * lightE * phase * powder * 0.68 + uSunCol * silver * 0.46;
+
+              float a = 1.0 - exp(-den * min(stepLen, 16.0) * 0.20);
+              cloud += trans * a * shade;
+              trans *= 1.0 - a;
+            }
+            t += stepLen;
+          }
+
+          float distFade = exp(-max(tBot - 90.0, 0.0) * 0.0022);
+          float horFade = smoothstep(-0.01, 0.14, d.y) * distFade;
+          vec3 cloudOut = mix(uHorizon, col * trans + cloud, clamp(horFade, 0.0, 1.0));
+          col = mix(col, cloudOut, smoothstep(-0.01, 0.12, d.y));
+        }
+
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }`
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 18), skyMat);
+  sky.renderOrder = -1;
+  scene.add(sky);
+
+  // Environment cubemap for realistic metallic aircraft & canopy reflections
+  const envTarget = new THREE.WebGLCubeRenderTarget(128);
+  const cubeCam = new THREE.CubeCamera(1, 500, envTarget);
+  const envScene = new THREE.Scene();
+  const envSky = new THREE.Mesh(new THREE.SphereGeometry(120, 16, 10), skyMat);
+  envScene.add(envSky);
+  function refreshEnv() {
+    try {
+      const oldPos = envSky.position.clone();
+      envSky.position.set(0, 0, 0);
+      cubeCam.position.set(0, 0, 0);
+      cubeCam.update(R, envScene);
+      envSky.position.copy(oldPos);
+    } catch (err) {
+      // Ignore cubemap fallback on restricted GPUs
+    }
+  }
+</script>
+
+<!-- ========================================================================
+     PART 5 OF 8: Procedural PBR Textures & Materials
+     ======================================================================== -->
+<script id="part-5" data-part="5" data-title="Procedural PBR Textures & Materials">
+'use strict';
+
+  // Procedural PBR Texture Generator (256x256 tileable maps)
+  const TEX_S = 256;
+  const maxAniso = Math.min(4, (R.capabilities && R.capabilities.getMaxAnisotropy && R.capabilities.getMaxAnisotropy()) || 1);
+  const texHash = (a, b) => {
+    const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  function tileNoise(x, y, freq) {
+    const s = TEX_S / freq;
+    const i = Math.floor(x / s);
+    const j = Math.floor(y / s);
+    const u = smoothLerp(0, 1, x / s - i);
+    const v = smoothLerp(0, 1, y / s - j);
+    const h = (a, b) => texHash(((a % freq) + freq) % freq, ((b % freq) + freq) % freq);
+    return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) +
+           (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
+  }
+  function makeTex(fn, repX = 1, repY = 1) {
+    const c = document.createElement('canvas');
+    c.width = c.height = TEX_S;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(TEX_S, TEX_S);
+    const d = img.data;
+    for (let y = 0; y < TEX_S; y++) {
+      for (let x = 0; x < TEX_S; x++) {
+        const rgb = fn(x, y);
+        const idx = (y * TEX_S + x) * 4;
+        d[idx] = Math.max(0, Math.min(255, rgb[0] | 0));
+        d[idx + 1] = Math.max(0, Math.min(255, rgb[1] | 0));
+        d[idx + 2] = Math.max(0, Math.min(255, rgb[2] | 0));
+        d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repX, repY);
+    tex.anisotropy = maxAniso;
+    return tex;
+  }
+
+  // Stratified sandstone heightfield
+  const rockH = new Float32Array(TEX_S * TEX_S);
+  for (let y = 0; y < TEX_S; y++) {
+    for (let x = 0; x < TEX_S; x++) {
+      const warp = tileNoise(x, y, 4) * 18 + tileNoise(x, y, 8) * 6;
+      const strata = Math.sin(((y + warp) / TEX_S) * Math.PI * 14) * 0.5 + 0.5;
+      const fbm = tileNoise(x, y, 4) * 0.45 + tileNoise(x, y, 16) * 0.3 + tileNoise(x, y, 64) * 0.15;
+      const crack = Math.abs(tileNoise(x * 1.1, y * 0.65, 16) - 0.5);
+      const crackCut = crack < 0.03 ? (0.03 - crack) * 14 : 0;
+      rockH[y * TEX_S + x] = Math.max(0, Math.min(1, strata * 0.36 + fbm * 0.72 - crackCut));
+    }
+  }
+  const rockAt = (x, y) => rockH[(((y % TEX_S) + TEX_S) % TEX_S) * TEX_S + (((x % TEX_S) + TEX_S) % TEX_S)];
+
+  const rockAlbedo = makeTex((x, y) => {
+    const h = rockAt(x, y);
+    const v = 135 + h * 112 + (texHash(x, y) - 0.5) * 18;
+    const warm = 0.96 + Math.sin(y * 0.09) * 0.04;
+    return [v * warm, v * 0.93, v * 0.87];
+  });
+  const rockNormal = makeTex((x, y) => {
+    const dx = (rockAt(x - 1, y) - rockAt(x + 1, y)) * 7.0;
+    const dy = (rockAt(x, y + 1) - rockAt(x, y - 1)) * 7.0;
+    const len = Math.hypot(dx, dy, 1);
+    return [(dx / len) * 127 + 128, (dy / len) * 127 + 128, (1 / len) * 127 + 128];
+  });
+  const rockRough = makeTex((x, y) => {
+    const v = 238 - rockAt(x, y) * 72;
+    return [v, v, v];
+  });
+  const rockMetal = makeTex((x, y) => {
+    // Subtle mineral quartz/mica glints inside sandstone
+    const glint = texHash(x * 3, y * 5) > 0.986 ? 95 : 8;
+    return [glint, glint, glint];
+  });
+  const rockAO = makeTex((x, y) => {
+    const h = rockAt(x, y);
+    const v = 148 + h * 107;
+    return [v, v, v];
+  });
+
+  // Water ripple normal map
+  const waterNormal = rockNormal.clone();
+  waterNormal.needsUpdate = true;
+  waterNormal.wrapS = waterNormal.wrapT = THREE.RepeatWrapping;
+
+  // Pine bark & needle foliage PBR maps
+  const barkH = new Float32Array(TEX_S * TEX_S);
+  for (let y = 0; y < TEX_S; y++) {
+    for (let x = 0; x < TEX_S; x++) {
+      barkH[y * TEX_S + x] = tileNoise(x, y * 0.25, 16) * 0.55 + tileNoise(x, y, 32) * 0.35 + tileNoise(x, y, 64) * 0.1;
+    }
+  }
+  const barkAt = (x, y) => barkH[(((y % TEX_S) + TEX_S) % TEX_S) * TEX_S + (((x % TEX_S) + TEX_S) % TEX_S)];
+  const barkAlbedo = makeTex((x, y) => {
+    const v = 165 + barkAt(x, y) * 85;
+    return [v * 0.96, v, v * 0.92];
+  });
+  const barkNormal = makeTex((x, y) => {
+    const dx = (barkAt(x - 1, y) - barkAt(x + 1, y)) * 5.0;
+    const dy = (barkAt(x, y + 1) - barkAt(x, y - 1)) * 5.0;
+    const len = Math.hypot(dx, dy, 1);
+    return [(dx / len) * 127 + 128, (dy / len) * 127 + 128, (1 / len) * 127 + 128];
+  });
+  const barkRough = makeTex((x, y) => {
+    const v = 245 - barkAt(x, y) * 45;
+    return [v, v, v];
+  });
+  const barkAO = makeTex((x, y) => {
+    const v = 140 + barkAt(x, y) * 115;
+    return [v, v, v];
+  });
+
+  // Brushed riveted aluminum aircraft PBR maps
+  const isSeam = (x, y) => x % 128 < 3 || y % 128 < 3 || (y % 64 < 2 && x > 128);
+  const isRivet = (x, y) => ((x % 32 === 16) && (y % 128 === 10 || y % 128 === 118)) || ((y % 32 === 16) && (x % 128 === 10 || x % 128 === 118));
+  const skinAlbedo = makeTex((x, y) => {
+    if (isSeam(x, y)) return [108, 110, 116];
+    if (isRivet(x, y)) return [158, 160, 166];
+    const brush = tileNoise(x, y * 4, 32) * 16 + tileNoise(x, y, 8) * 26;
+    const v = 204 + brush;
+    return [v, v, v];
+  });
+  const skinNormal = makeTex((x, y) => {
+    const nx = x % 128 < 3 ? 72 : (x % 128 > 124 ? 184 : 128);
+    const ny = y % 128 < 3 ? 184 : (y % 128 > 124 ? 72 : 128);
+    return [nx, ny, 236];
+  });
+  const skinRough = makeTex((x, y) => {
+    const v = isSeam(x, y) ? 240 : (92 + tileNoise(x, y, 16) * 110);
+    return [v, v, v];
+  });
+  const skinMetal = makeTex((x, y) => {
+    const v = isSeam(x, y) ? 90 : (215 + tileNoise(x, y, 12) * 40);
+    return [v, v, v];
+  });
+  const skinAO = makeTex((x, y) => {
+    const v = isSeam(x, y) ? 115 : (isRivet(x, y) ? 165 : 248);
+    return [v, v, v];
+  });
+
+  // Materials with PBR + Aerial Perspective
+  const metalMat = c => applyAerialPerspective(new THREE.MeshStandardMaterial({
+    color: c,
+    map: skinAlbedo,
+    normalMap: skinNormal,
+    roughnessMap: skinRough,
+    metalnessMap: skinMetal,
+    aoMap: skinAO,
+    aoMapIntensity: 0.72,
+    envMap: envTarget.texture,
+    envMapIntensity: 0.85,
+    roughness: 0.44,
+    metalness: 0.74
+  }), 'metal');
+
+  const rockMat = applyAerialPerspective(new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    map: rockAlbedo,
+    normalMap: rockNormal,
+    normalScale: new THREE.Vector2(1.2, 1.2),
+    roughnessMap: rockRough,
+    metalnessMap: rockMetal,
+    aoMap: rockAO,
+    aoMapIntensity: 0.82,
+    roughness: 0.96,
+    metalness: 0.14,
+    flatShading: true,
+    side: THREE.DoubleSide
+  }), 'rock');
+
+  const boulderMat = applyAerialPerspective(new THREE.MeshStandardMaterial({
+    map: rockAlbedo,
+    normalMap: rockNormal,
+    roughnessMap: rockRough,
+    metalnessMap: rockMetal,
+    aoMap: rockAO,
+    aoMapIntensity: 0.78,
+    roughness: 0.96,
+    metalness: 0.12,
+    flatShading: true
+  }), 'boulder');
+
+  const treeMat = applyAerialPerspective(new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    map: barkAlbedo,
+    normalMap: barkNormal,
+    roughnessMap: barkRough,
+    aoMap: barkAO,
+    aoMapIntensity: 0.7,
+    roughness: 0.95,
+    metalness: 0,
+    flatShading: true
+  }), 'tree');
+
+  const canopyGlassMat = applyAerialPerspective(new THREE.MeshStandardMaterial({
+    color: '#201815',
+    metalness: 1,
+    roughness: 0.06,
+    envMap: envTarget.texture,
+    envMapIntensity: 1.7
+  }), 'glass');
+
+  const darkNozzleMat = applyAerialPerspective(new THREE.MeshStandardMaterial({
+    color: '#342f33',
+    metalness: 0.92,
+    roughness: 0.34,
+    envMap: envTarget.texture,
+    side: THREE.DoubleSide
+  }), 'nozzle');
+</script>
+
+<!-- ========================================================================
+     PART 6 OF 8: Procedural Geometry, Canyon World & Volumetric Clouds
+     ======================================================================== -->
+<script id="part-6" data-part="6" data-title="Procedural Geometry, Canyon World & Volumetric Clouds">
+'use strict';
+
+  // Detailed 3D Aircraft Builder
+  function addBox(g, m, w, h, d, x, y, z) {
+    const geo = ensureUv2(new THREE.BoxGeometry(w, h, d));
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+    return mesh;
+  }
+  function addFlat(g, m, pts, axis, x, y) {
+    const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+    const geo = ensureUv2(new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: false }));
+    if (axis === 'x') geo.rotateX(Math.PI / 2);
+    else geo.rotateY(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, 0);
+    g.add(mesh);
+    return mesh;
+  }
+  function buildPlane(bodyColor, accentColor = '#b5261c') {
+    const g = new THREE.Group();
+    const bodyM = metalMat(bodyColor);
+    const accentM = metalMat(accentColor);
+    const missileM = metalMat('#dedad2');
+    const addPart = (geo, m, x, y, z) => {
+      ensureUv2(geo);
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.position.set(x, y, z);
+      g.add(mesh);
+      return mesh;
+    };
+    const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n || 26).rotateX(Math.PI / 2);
+
+    addPart(lathe([[0, -3.4], [0.09, -3.05], [0.2, -2.6], [0.33, -1.9], [0.43, -1], [0.48, 0], [0.47, 1], [0.4, 1.6], [0.3, 1.9]]), bodyM, 0, 0, 0).scale.set(1.15, 0.85, 1);
+    addPart(lathe([[0, -0.9], [0.16, -0.65], [0.27, -0.25], [0.28, 0.15], [0.18, 0.65], [0, 1.05]]), canopyGlassMat, 0, 0.33, -1.35).scale.set(0.95, 1.05, 1);
+    addFlat(g, bodyM, [[-3, 1.15], [-2.9, 0.85], [-0.95, -0.35], [-0.35, -1.7], [0.35, -1.7], [0.95, -0.35], [2.9, 0.85], [3, 1.15], [3, 1.45], [0.6, 1.55], [-0.6, 1.55], [-3, 1.45]], 'x', 0, 0.02).scale.y = 0.6;
+
+    const flames = [];
+    for (const s of [-1, 1]) {
+      addPart(lathe([[0.2, -1.2], [0.28, -1.1], [0.31, 0], [0.3, 1.4], [0.27, 1.9]], 16), bodyM, s * 0.5, -0.13, 0);
+      addPart(new THREE.CircleGeometry(0.2, 16), new THREE.MeshBasicMaterial({ color: '#0c0a0c', side: THREE.DoubleSide }), s * 0.5, -0.13, -1.19);
+      addPart(new THREE.CylinderGeometry(0.2, 0.27, 0.5, 18, 1, true).rotateX(Math.PI / 2), darkNozzleMat, s * 0.3, -0.02, 2.1);
+      addFlat(g, bodyM, [[s * 0.45, 1.3], [s * 1.55, 2.15], [s * 1.55, 2.45], [s * 0.45, 2.2]], 'x', 0, -0.08).scale.y = 0.6;
+      addFlat(g, accentM, [[0.3, 0], [1.45, 1.35], [1.95, 1.35], [1.75, 0]], 'y', s * 0.5, 0.12).rotation.z = -s * 0.38;
+      addPart(lathe([[0, -0.85], [0.07, -0.65], [0.07, 0.7], [0, 0.72]], 10), missileM, s * 1.9, -0.2, 0.75);
+      addBox(g, accentM, 0.09, 0.07, 0.75, s * 2.98, 0.02, 1.15);
+      const flame = addPart(
+        new THREE.ConeGeometry(0.19, 1.95, 14, 1, true).rotateX(Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: '#ffc46b', transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }),
+        s * 0.3, -0.02, 3.2
+      );
+      flames.push(flame);
+      addPart(new THREE.CircleGeometry(0.18, 16), new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffb050', emissiveIntensity: 2, side: THREE.DoubleSide }), s * 0.3, -0.02, 2.15);
+      addPart(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: '#000', emissive: s < 0 ? '#ff2a1a' : '#2aff6a', emissiveIntensity: 2 }), s * 3, 0.04, 1.55);
+    }
+    addBox(g, accentM, 0.1, 0.05, 2.2, 0, 0.41, 0.55);
+    g.userData.flames = flames;
+    scene.add(g);
+    return g;
+  }
+
+  const hero = buildPlane('#eae5df', '#c4271d');
+
+  // Procedural Multi-Tiered Pine Tree Geometry
+  function makeTreeGeo() {
+    const pos = [];
+    const uv = [];
+    const col = [];
+    const pushPart = (geo, cBot, cTop, yOff) => {
+      const ng = geo.index ? geo.toNonIndexed() : geo;
+      const p = ng.attributes.position;
+      const u = ng.attributes.uv;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      const span = Math.max(0.001, maxY - minY);
+      const cb = new THREE.Color(cBot);
+      const ct = new THREE.Color(cTop);
+      const tmp = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        pos.push(p.getX(i), y + yOff, p.getZ(i));
+        uv.push(u.getX(i), u.getY(i));
+        tmp.copy(cb).lerp(ct, (y - minY) / span);
+        col.push(tmp.r, tmp.g, tmp.b);
+      }
+      geo.dispose();
+      if (ng !== geo) ng.dispose();
+    };
+    pushPart(new THREE.CylinderGeometry(0.14, 0.24, 1.2, 6), '#3d281a', '#593b25', 0.6);
+    pushPart(new THREE.ConeGeometry(1.12, 1.65, 7), '#1e2c1a', '#2e4425', 1.55);
+    pushPart(new THREE.ConeGeometry(0.86, 1.5, 7), '#23351e', '#38542c', 2.45);
+    pushPart(new THREE.ConeGeometry(0.56, 1.35, 7), '#2b4223', '#496a36', 3.25);
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return ensureUv2(g);
+  }
+
+  // Procedural Sculpted Boulder Geometry
+  function makeBoulderGeo() {
+    const g = new THREE.IcosahedronGeometry(1, 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const y = p.getY(i);
+      const z = p.getZ(i);
+      const n = valueNoise(x * 1.9 + 5.1, y * 2.1 + z * 1.7 + 3.4);
+      const strata = Math.sin(y * 7.5 + n * 2.5) * 0.08;
+      const scale = 0.72 + n * 0.44 + strata;
+      p.setXYZ(i, x * scale, y * scale * 0.78, z * scale);
+    }
+    g.computeVertexNormals();
+    return ensureUv2(g);
+  }
+
+  // Procedural Natural Rock Arch Geometry
+  function makeArchGeo() {
+    const segU = 22;
+    const segV = 10;
+    const pos = [];
+    const uv = [];
+    const col = [];
+    const idx = [];
+    const pal = ['#6e3422', '#9c4c2a', '#be6533', '#d48448'].map(c => new THREE.Color(c));
+    for (let i = 0; i <= segU; i++) {
+      const u = i / segU;
+      const ang = u * Math.PI;
+      const rx = Math.cos(ang);
+      const ry = Math.sin(ang);
+      const thick = 2.6 + (1 - ry) * 2.4 + valueNoise(u * 6, 1.3) * 1.1;
+      for (let j = 0; j <= segV; j++) {
+        const v = j / segV;
+        const th = v * Math.PI * 2;
+        const bump = 0.78 + valueNoise(u * 9 + Math.cos(th), v * 6 + Math.sin(th)) * 0.45;
+        const rLocal = thick * bump;
+        const x = rx * (1 + rLocal * 0.025) + rx * Math.cos(th) * rLocal * 0.035;
+        const y = ry + ry * Math.cos(th) * rLocal * 0.035;
+        const z = Math.sin(th) * rLocal;
+        pos.push(x, y, z);
+        uv.push(u * 5, v * 2.2);
+        const ci = Math.min(pal.length - 1, Math.floor((ry * 0.8 + bump * 0.2) * (pal.length - 0.1)));
+        const cc = pal[Math.max(0, ci)];
+        col.push(cc.r, cc.g, cc.b);
+      }
+    }
+    for (let i = 0; i < segU; i++) {
+      for (let j = 0; j < segV; j++) {
+        const a = i * (segV + 1) + j;
+        const b = a + segV + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setIndex(idx);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return ensureUv2(g);
+  }
+
+  // Procedural Hoodoo Rock Spire Geometry
+  function makeHoodooGeo() {
+    const segH = 14;
+    const segR = 12;
+    const pos = [];
+    const uv = [];
+    const col = [];
+    const idx = [];
+    const pal = ['#58271b', '#873d24', '#b45a2f', '#d98f52'].map(c => new THREE.Color(c));
+    for (let i = 0; i <= segH; i++) {
+      const t = i / segH;
+      // Classic desert hoodoo waist + capstone bulge
+      let r = 1.9 - t * 0.65;
+      if (t > 0.56 && t < 0.78) r *= 0.64;
+      if (t >= 0.78 && t < 0.94) r *= 1.18;
+      if (t >= 0.94) r *= Math.max(0.18, (1 - t) * 14);
+      const y = t * 22;
+      for (let j = 0; j <= segR; j++) {
+        const v = j / segR;
+        const th = v * Math.PI * 2;
+        const n = 0.84 + valueNoise(Math.cos(th) * 1.4 + t * 5, Math.sin(th) * 1.4 + t * 4) * 0.34;
+        const rr = r * n;
+        pos.push(Math.cos(th) * rr, y, Math.sin(th) * rr);
+        uv.push(v * 2.2, t * 4.5);
+        const ci = Math.min(pal.length - 1, Math.floor((t * 0.8 + n * 0.2) * pal.length));
+        const cc = pal[Math.max(0, ci)];
+        col.push(cc.r, cc.g, cc.b);
+      }
+    }
+    for (let i = 0; i < segH; i++) {
+      for (let j = 0; j < segR; j++) {
+        const a = i * (segR + 1) + j;
+        const b = a + segR + 1;
+        idx.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setIndex(idx);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return ensureUv2(g);
+  }
+
+  const dummy = new THREE.Object3D();
+  const tintColor = new THREE.Color();
+
+  const trees = new THREE.InstancedMesh(makeTreeGeo(), treeMat, 160);
+  trees.frustumCulled = false;
+  scene.add(trees);
+
+  const stones = new THREE.InstancedMesh(makeBoulderGeo(), boulderMat, 400);
+  stones.frustumCulled = false;
+  scene.add(stones);
+
+  const archGeo = makeArchGeo();
+  const arches = Array.from({ length: 6 }, () => {
+    const m = new THREE.Mesh(archGeo, rockMat);
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  });
+
+  const hoodooGeo = makeHoodooGeo();
+  const spires = Array.from({ length: 10 }, () => {
+    const m = new THREE.Mesh(hoodooGeo, rockMat);
+    m.frustumCulled = false;
+    scene.add(m);
+    return { m, active: false, d: 0, x: 0, r: 1.5, h: 16 };
+  });
+
+  // Volumetric sun shafts aligned to solar angle
+  const beamMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: { uCol: { value: new THREE.Color(LEVELS[0].sunCol) } },
+    vertexShader: 'varying vec2 vUv;varying float vDepth;void main(){vUv=uv;vec4 p=modelViewMatrix*vec4(position,1.0);vDepth=-p.z;gl_Position=projectionMatrix*p;}',
+    fragmentShader: 'uniform vec3 uCol;varying vec2 vUv;varying float vDepth;void main(){float side=pow(max(sin(vUv.x*3.14159),0.0),2.0);float ends=smoothstep(0.0,0.3,vUv.y);float near=smoothstep(14.0,38.0,vDepth)*(1.0-smoothstep(155.0,230.0,vDepth));gl_FragColor=vec4(uCol,side*ends*near*0.11);}'
+  });
+  const beams = Array.from({ length: 10 }, () => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 76), beamMat);
+    m.rotation.z = -0.55;
+    scene.add(m);
+    return m;
+  });
+
+  // Reflective canyon river (with safe fallback if Reflector fails)
+  let river = null;
+  let riverIsReflector = false;
+  try {
+    if (THREE.Reflector) {
+      river = new THREE.Reflector(new THREE.PlaneGeometry(520, 620), {
+        textureWidth: 512,
+        textureHeight: 512,
+        clipBias: 0.003,
+        shader: {
+          uniforms: {
+            color: { value: null },
+            tDiffuse: { value: null },
+            textureMatrix: { value: null },
+            ripple: { value: waterNormal },
+            travel: { value: 0 },
+            uSunDir: atmoUniforms.uSunDir,
+            uSunCol: atmoUniforms.uSunCol,
+            uHorizon: atmoUniforms.uHorizon,
+            uSkyTint: atmoUniforms.uSkyTint,
+            uAtmoDensity: atmoUniforms.uAtmoDensity,
+            uAtmoOn: atmoUniforms.uAtmoOn
+          },
+          vertexShader: 'uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vWorld;void main(){vUv=textureMatrix*vec4(position,1.0);vWorld=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+          fragmentShader: `
+            uniform sampler2D tDiffuse, ripple;
+            uniform float travel, uAtmoDensity, uAtmoOn;
+            uniform vec3 uSunDir, uSunCol, uHorizon, uSkyTint;
+            varying vec4 vUv;
+            varying vec3 vWorld;
+            void main() {
+              vec2 p = vec2(vWorld.x, travel - vWorld.z);
+              vec2 n = texture2D(ripple, p / 23.0).xy + texture2D(ripple, p / 9.0 + 0.37).xy - 1.0;
+              vec4 uv = vUv;
+              uv.xy += n * 0.036 * uv.w;
+              vec3 viewVec = cameraPosition - vWorld;
+              float distCam = length(viewVec);
+              vec3 V = distCam > 0.0001 ? viewVec / distCam : vec3(0.0, 1.0, 0.0);
+              float fresnel = 0.24 + 0.76 * pow(max(1.0 - max(V.y, 0.0), 0.0), 3.0);
+              vec3 refl = texture2DProj(tDiffuse, uv).rgb;
+              vec3 col = mix(vec3(0.14, 0.11, 0.10), refl, fresnel);
+              vec3 N = normalize(vec3(n.x * 0.22, 1.0, n.y * 0.22));
+              vec3 H = normalize(V + normalize(uSunDir));
+              float spec = pow(max(dot(N, H), 0.0), 96.0);
+              col += uSunCol * spec * 1.15;
+              float fogK = uAtmoOn > 0.5 ? uAtmoDensity * 1.15 : 0.0085;
+              float fog = 1.0 - exp(-pow(distCam * fogK, 1.6));
+              vec3 haze = uAtmoOn > 0.5 ? mix(uHorizon, uSkyTint, 0.16) : uHorizon;
+              gl_FragColor = vec4(clamp(mix(col, haze, clamp(fog, 0.0, 0.94)), 0.0, 1.0), 1.0);
+            }`
+        }
+      });
+      riverIsReflector = true;
+    }
+  } catch (err) {
+    river = null;
+  }
+  if (!river) {
+    river = new THREE.Mesh(
+      new THREE.PlaneGeometry(520, 620),
+      applyAerialPerspective(new THREE.MeshStandardMaterial({
+        color: '#2c5a75',
+        normalMap: waterNormal,
+        roughness: 0.18,
+        metalness: 0.65,
+        envMap: envTarget.texture
+      }), 'waterfb')
+    );
+  }
+  river.rotation.x = -Math.PI / 2;
+  river.position.z = -200;
+  scene.add(river);
+
+  // Winding stratified canyon walls
+  const H_PROF = [0, 3, 6, 9, 13, 17, 22, 28, 36];
+  const M_PROF = H_PROF.length;
+  const N_SEG = 70;
+  const STRATA_COLS = ['#5e2b1c', '#8c4125', '#b35a2e', '#944526', '#c9733a', '#a9522c', '#dc9450', '#c47a42', '#eeb977'].map(c => new THREE.Color(c));
+  const walls = [-1, 1].map(side => {
+    const g = new THREE.BufferGeometry();
+    const idx = [];
+    const col = [];
+    for (let i = 0; i < N_SEG; i++) {
+      for (let j = 0; j < M_PROF; j++) {
+        col.push(STRATA_COLS[j].r, STRATA_COLS[j].g, STRATA_COLS[j].b);
+        if (i < N_SEG - 1 && j < M_PROF - 1) {
+          const a = i * M_PROF + j;
+          idx.push(a, a + M_PROF, a + 1, a + 1, a + M_PROF, a + M_PROF + 1);
+        }
+      }
+    }
+    g.setIndex(idx);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N_SEG * M_PROF * 3), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(N_SEG * M_PROF * 2), 2));
+    g.setAttribute('uv2', new THREE.BufferAttribute(new Float32Array(N_SEG * M_PROF * 2), 2));
+    const mesh = new THREE.Mesh(g, rockMat);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return { side, g, mesh };
+  });
+
+  function buildWalls() {
+    const base = Math.floor(dist / 4) * 4;
+    for (const { side, g } of walls) {
+      const posAttr = g.attributes.position;
+      const uvAttr = g.attributes.uv;
+      const uv2Attr = g.attributes.uv2;
+      for (let i = 0; i < N_SEG; i++) {
+        const d = base + (i - 6) * 4;
+        for (let j = 0; j < M_PROF; j++) {
+          const vi = i * M_PROF + j;
+          const uVal = d / 24;
+          const vVal = H_PROF[j] / 20;
+          uvAttr.setXY(vi, uVal, vVal);
+          uv2Attr.setXY(vi, uVal, vVal);
+          const x = cx(d) + side * (hw(d) + H_PROF[j] * 0.3 + rockDisp(d, j, side));
+          const y = j ? H_PROF[j] + valueNoise(d / 11 + seed, j * 7) * 2.5 : -1;
+          posAttr.setXYZ(vi, x, y, dist - d);
+        }
+      }
+      posAttr.needsUpdate = true;
+      uvAttr.needsUpdate = true;
+      uv2Attr.needsUpdate = true;
+      g.computeVertexNormals();
+    }
+    if (riverIsReflector && river.material && river.material.uniforms && river.material.uniforms.travel) {
+      river.material.uniforms.travel.value = dist % 4096;
+    } else if (waterNormal) {
+      waterNormal.offset.y = (dist * 0.04) % 1;
+    }
+  }
+
+  function updateProps() {
+    // Volumetric sun shafts
+    const shaftBase = Math.floor(dist / 24);
+    beams.forEach((m, i) => {
+      const k = shaftBase + i;
+      const d = k * 24;
+      m.visible = true;
+      m.position.set(cx(d) + (noise2(k, 41) - 0.5) * hw(d) * 1.4, 21, dist - d);
+      m.scale.x = 0.55 + noise2(43, k) * 1.25;
+      m.rotation.z = -sunDirVec.x * 1.15;
+    });
+
+    // Boulders
+    const bBase = Math.floor(dist / 4);
+    for (let i = 0; i < 400; i++) {
+      const k = bBase + (i >> 2) - 3;
+      const n = i % 4;
+      const side = n % 2 ? 1 : -1;
+      const a = noise2(k, n + 11);
+      const b = noise2(n + 23, k);
+      const d = k * 4 + a * 4;
+      const s = 0.25 + b * b * 1.35;
+      dummy.position.set(cx(d) + side * (hw(d) + 0.8 - a * (n < 2 ? 1.5 : 4.2)), s * 0.3, dist - d);
+      dummy.rotation.set(a * 6, b * 6, a * b * 6);
+      dummy.scale.set(s, s * (0.55 + a * 0.5), s);
+      dummy.updateMatrix();
+      stones.setMatrixAt(i, dummy.matrix);
+      stones.setColorAt(i, tintColor.setHSL(0.04 + a * 0.03, 0.42, 0.32 + b * 0.22));
+    }
+    dummy.rotation.set(0, 0, 0);
+    stones.instanceMatrix.needsUpdate = true;
+    if (stones.instanceColor) stones.instanceColor.needsUpdate = true;
+
+    // Multi-tiered pine trees
+    const tBase = Math.floor(dist / 4);
+    for (let i = 0; i < 160; i++) {
+      const k = tBase + (i >> 1) - 3;
+      const side = i % 2 ? 1 : -1;
+      const d = k * 4 + noise2(k, side) * 3;
+      const h = 0.55 + noise2(side, k) * 0.72;
+      dummy.position.set(cx(d) + side * (hw(d) - 0.3 - noise2(k, side * 7) * 2.5), 0.1, dist - d);
+      dummy.scale.set(h, h * (0.85 + noise2(k + 5, side) * 0.55), h);
+      dummy.rotation.y = noise2(k, side + 3) * 6;
+      dummy.updateMatrix();
+      trees.setMatrixAt(i, dummy.matrix);
+    }
+    trees.instanceMatrix.needsUpdate = true;
+
+    // Natural rock arches
+    const aStep = lv.archStep || 110;
+    const aBase = Math.floor((dist - 10) / aStep);
+    arches.forEach((m, i) => {
+      const k = aBase + i;
+      const d = k * aStep + noise2(k, 71) * 20;
+      if (d < 45) { m.visible = false; return; }
+      const span = hw(d) + 8.5 + noise2(k, 73) * 4;
+      const height = 22 + noise2(k, 79) * 11;
+      m.visible = true;
+      m.position.set(cx(d), -0.5, dist - d);
+      m.scale.set(span, height, 1.0 + noise2(k, 83) * 0.45);
+      m.rotation.y = (noise2(k, 89) - 0.5) * 0.32;
+    });
+
+    // Hoodoo rock spires with collision info
+    const spStep = 34;
+    const spBase = Math.floor((dist - 8) / spStep);
+    spires.forEach((sp, i) => {
+      const k = spBase + i;
+      const show = k >= 2 && noise2(k, 53) < lv.spireDensity;
+      if (!show) {
+        sp.active = false;
+        sp.m.visible = false;
+        return;
+      }
+      const d = k * spStep + noise2(k, 59) * 12;
+      const w = hw(d);
+      const off = (noise2(k, 61) * 2 - 1) * Math.max(2, w - 4.8);
+      const sc = 0.68 + noise2(k, 67) * 0.52;
+      sp.active = true;
+      sp.d = d;
+      sp.x = cx(d) + off;
+      sp.r = 1.65 * sc;
+      sp.h = 19 * sc;
+      sp.m.visible = true;
+      sp.m.position.set(sp.x, -1, dist - d);
+      sp.m.scale.set(sc, sc * 0.92, sc);
+      sp.m.rotation.y = noise2(k, 63) * 6.28;
+    });
+  }
+
+  // Stratos Drift Open-Sky World (Volumetric cloud ocean + fallback puffs + wind rings)
+  const skyWorldGroup = new THREE.Group();
+  skyWorldGroup.visible = false;
+  scene.add(skyWorldGroup);
+
+  const skySeaMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTravel: { value: 0 },
+      uTime: { value: 0 },
+      uCloudsOn: { value: 1.0 },
+      uCloudDens: { value: 1.15 },
+      uAtmoOn: atmoUniforms.uAtmoOn,
+      uHorizon: atmoUniforms.uHorizon,
+      uSkyTint: atmoUniforms.uSkyTint,
+      uSunCol: atmoUniforms.uSunCol,
+      uSunDir: atmoUniforms.uSunDir,
+      uCloudLit: skyUniforms.uCloudLit,
+      uCloudDark: skyUniforms.uCloudDark
+    },
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      uniform float uTravel, uTime, uCloudsOn, uCloudDens, uAtmoOn;
+      uniform vec3 uCloudLit, uCloudDark, uHorizon, uSkyTint, uSunCol, uSunDir;
+      varying vec3 vWorld;
+      float h2(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float vn2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x),
+          mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.52;
+        for (int i = 0; i < 3; i++) {
+          v += vn2(p) * a;
+          p = p * 2.11 + vec2(13.1, 7.7);
+          a *= 0.48;
+        }
+        return v;
+      }
+      float seaDen(vec3 p) {
+        float h = clamp((-15.0 - p.y) / 22.0, 0.0, 1.0);
+        vec2 uv = vec2(p.x + uTime * 2.2, p.z - uTravel - uTime * 3.0) * 0.017;
+        float base = fbm(uv);
+        float puff = fbm(uv * 2.15 + vec2(3.4, 9.1));
+        float billow = base * 0.68 + (1.0 - abs(puff * 2.0 - 1.0)) * 0.32;
+        float threshold = mix(0.68, 0.22, h);
+        return clamp((billow - threshold) * 3.4, 0.0, 1.0) * smoothstep(0.0, 0.16, h) * uCloudDens;
+      }
+      void main() {
+        vec3 viewVec = vWorld - cameraPosition;
+        float distCam = length(viewVec);
+        vec3 rd = distCam > 0.0001 ? viewVec / distCam : vec3(0.0, -1.0, 0.0);
+        vec3 s = normalize(uSunDir);
+        vec3 baseCol = mix(uSkyTint * 0.72, uCloudDark, 0.55);
+        vec3 col = baseCol;
+
+        if (uCloudsOn > 0.5) {
+          float stepLen = min(22.0 / max(-rd.y, 0.15) / 12.0, 13.0);
+          float t = stepLen * h2(gl_FragCoord.xy + fract(uTime * 0.11));
+          float trans = 1.0;
+          vec3 acc = vec3(0.0);
+          float muSun = max(dot(rd, s), 0.0);
+          float silver = pow(muSun, 8.0) * 0.55;
+          for (int i = 0; i < 12; i++) {
+            if (trans < 0.03) break;
+            vec3 p = vWorld + rd * t;
+            float den = seaDen(p);
+            if (den > 0.005) {
+              float depthH = clamp((-15.0 - p.y) / 22.0, 0.0, 1.0);
+              float litSample = seaDen(p + s * 9.0);
+              float lit = exp(-litSample * 2.2) * 0.74 + exp(-depthH * 1.45) * 0.26;
+              vec3 amb = mix(uCloudDark * 0.85, mix(uSkyTint, uCloudLit, 0.45), 1.0 - depthH);
+              vec3 shade = amb * 0.52 + mix(uCloudLit, uSunCol, 0.35) * lit * 0.72 + uSunCol * silver * exp(-litSample * 1.5) * 0.35;
+              float a = 1.0 - exp(-den * stepLen * 0.25);
+              acc += trans * a * shade;
+              trans *= 1.0 - a;
+            }
+            t += stepLen;
+          }
+          col = baseCol * trans + acc;
+        } else {
+          vec2 uv = vec2(vWorld.x, vWorld.z - uTravel) * 0.015;
+          float billow = smoothstep(0.28, 0.76, fbm(uv));
+          col = mix(baseCol, uCloudLit, billow);
+        }
+
+        float fade = smoothstep(55.0, 340.0, distCam);
+        vec3 haze = uAtmoOn > 0.5 ? mix(uHorizon, uSkyTint, 0.16) : uHorizon;
+        gl_FragColor = vec4(clamp(mix(col, haze, fade), 0.0, 1.0), 1.0);
+      }`
+  });
+  const skySea = new THREE.Mesh(new THREE.PlaneGeometry(760, 760), skySeaMat);
+  skySea.rotation.x = -Math.PI / 2;
+  skySea.position.set(0, -15, -200);
+  skyWorldGroup.add(skySea);
+
+  // Fallback instanced fluffy cumulus clouds when Clouds toggle is off in Stratos Drift
+  const SKY_CLOUD_COUNT = 90;
+  const skyCloudGeo = new THREE.IcosahedronGeometry(1, 1);
+  const skyCloudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, metalness: 0, flatShading: true });
+  const skyClouds = new THREE.InstancedMesh(skyCloudGeo, skyCloudMat, SKY_CLOUD_COUNT);
+  skyClouds.frustumCulled = false;
+  skyWorldGroup.add(skyClouds);
+  const skyCloudSeeds = Array.from({ length: SKY_CLOUD_COUNT }, (_, i) => ({
+    x: (noise2(i, 11) * 2 - 1) * 95,
+    y: -9 + noise2(i, 17) * 44,
+    zOff: noise2(i, 23) * 300,
+    sx: 4 + noise2(i, 29) * 8,
+    sy: 2 + noise2(i, 31) * 3.5,
+    sz: 4 + noise2(i, 37) * 7,
+    rot: noise2(i, 41) * 6.28
+  }));
+
+  // Floating glowing sky rings to fly through in Stratos Drift
+  const ringMat = new THREE.MeshStandardMaterial({
+    color: '#fef08a',
+    emissive: '#38bdf8',
+    emissiveIntensity: 1.35,
+    roughness: 0.2,
+    metalness: 0.85
+  });
+  const skyRings = Array.from({ length: 10 }, () => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.32, 10, 28), ringMat);
+    m.frustumCulled = false;
+    skyWorldGroup.add(m);
+    return { m, k: -1, d: 0, x: 0, y: 12, hit: false };
+  });
+
+  function updateSkyWorld(dt) {
+    skySeaMat.uniforms.uTravel.value = dist % 4096;
+    if (!cloudsOn) {
+      const wrapLen = 300;
+      for (let i = 0; i < SKY_CLOUD_COUNT; i++) {
+        const c = skyCloudSeeds[i];
+        const relD = ((c.zOff - dist) % wrapLen + wrapLen) % wrapLen;
+        dummy.position.set(c.x, c.y, 24 - relD);
+        dummy.scale.set(c.sx, c.sy, c.sz);
+        dummy.rotation.set(0, c.rot, 0);
+        dummy.updateMatrix();
+        skyClouds.setMatrixAt(i, dummy.matrix);
+      }
+      dummy.rotation.set(0, 0, 0);
+      skyClouds.instanceMatrix.needsUpdate = true;
+    }
+
+    const rStep = 85;
+    const baseK = Math.floor((dist - 10) / rStep);
+    skyRings.forEach((rg, i) => {
+      const k = baseK + i;
+      if (k !== rg.k) {
+        rg.k = k;
+        rg.d = k * rStep + 40;
+        rg.x = (noise2(k, 151) * 2 - 1) * 24;
+        rg.y = 7 + noise2(k, 157) * 21;
+        rg.hit = false;
+      }
+      const visible = k >= 0;
+      rg.m.visible = visible && !rg.hit;
+      rg.m.position.set(rg.x, rg.y, dist - rg.d);
+      rg.m.rotation.z += dt * 0.9;
+    });
+
+    const shaftBase = Math.floor(dist / 28);
+    beams.forEach((m, i) => {
+      const k = shaftBase + i;
+      const d = k * 28;
+      m.visible = true;
+      m.position.set((noise2(k, 41) - 0.5) * 70, 26, dist - d);
+      m.scale.x = 0.7 + noise2(43, k) * 1.4;
+      m.rotation.z = -sunDirVec.x * 1.05;
+    });
+
+    if (dt > 0) {
+      skyCloudMat.color.set(lv.cloudLit || '#ffffff');
+    }
+  }
+
+  // 3D Raymarched Volumetric Cloud Volumes (single-draw-call merged BackSide boxes)
+  const VOL_COUNT = 16;
+  const volBoxTpl = new THREE.BoxGeometry(1, 1, 1);
+  const tplPos = volBoxTpl.attributes.position.array;
+  const tplIdx = volBoxTpl.index.array;
+  const vertsPerBox = 24;
+  const idxPerBox = 36;
+
+  const volGeo = new THREE.BufferGeometry();
+  const volPosArr = new Float32Array(VOL_COUNT * vertsPerBox * 3);
+  const volCtrArr = new Float32Array(VOL_COUNT * vertsPerBox * 3);
+  const volHalfArr = new Float32Array(VOL_COUNT * vertsPerBox * 3);
+  const volSeedArr = new Float32Array(VOL_COUNT * vertsPerBox);
+  const volAlphaArr = new Float32Array(VOL_COUNT * vertsPerBox);
+  const volIdxArr = new Uint16Array(VOL_COUNT * idxPerBox);
+
+  for (let b = 0; b < VOL_COUNT; b++) {
+    volPosArr.set(tplPos, b * vertsPerBox * 3);
+    const vBase = b * vertsPerBox;
+    const iBase = b * idxPerBox;
+    for (let j = 0; j < idxPerBox; j++) {
+      volIdxArr[iBase + j] = tplIdx[j] + vBase;
+    }
+  }
+  volBoxTpl.dispose();
+
+  volGeo.setAttribute('position', new THREE.BufferAttribute(volPosArr, 3));
+  volGeo.setAttribute('aBoxCenter', new THREE.BufferAttribute(volCtrArr, 3));
+  volGeo.setAttribute('aBoxHalf', new THREE.BufferAttribute(volHalfArr, 3));
+  volGeo.setAttribute('aSeed', new THREE.BufferAttribute(volSeedArr, 1));
+  volGeo.setAttribute('aAlpha', new THREE.BufferAttribute(volAlphaArr, 1));
+  volGeo.setIndex(new THREE.BufferAttribute(volIdxArr, 1));
+
+  const volCloudUniforms = {
+    uTime: { value: 0 },
+    uCloudDens: { value: 0.90 },
+    uAtmoOn: atmoUniforms.uAtmoOn,
+    uSunDir: atmoUniforms.uSunDir,
+    uSunCol: atmoUniforms.uSunCol,
+    uSkyTint: atmoUniforms.uSkyTint,
+    uHorizon: atmoUniforms.uHorizon,
+    uCloudLit: skyUniforms.uCloudLit,
+    uCloudDark: skyUniforms.uCloudDark,
+    uAtmoDensity: atmoUniforms.uAtmoDensity,
+    uMieG: atmoUniforms.uMieG
+  };
+  const volCloudMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    fog: false,
+    uniforms: volCloudUniforms,
+    vertexShader: `
+      attribute vec3 aBoxCenter;
+      attribute vec3 aBoxHalf;
+      attribute float aSeed;
+      attribute float aAlpha;
+      varying vec3 vWorldPos;
+      varying vec3 vBoxCenter;
+      varying vec3 vBoxHalf;
+      varying float vSeed;
+      varying float vAlpha;
+      void main() {
+        vBoxCenter = aBoxCenter;
+        vBoxHalf = aBoxHalf;
+        vSeed = aSeed;
+        vAlpha = aAlpha;
+        vec3 wp = aBoxCenter + position * (aBoxHalf * 2.0);
+        vWorldPos = wp;
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float uTime, uCloudDens, uAtmoOn, uAtmoDensity, uMieG;
+      uniform vec3 uSunDir, uSunCol, uSkyTint, uHorizon, uCloudLit, uCloudDark;
+      varying vec3 vWorldPos;
+      varying vec3 vBoxCenter;
+      varying vec3 vBoxHalf;
+      varying float vSeed;
+      varying float vAlpha;
+
+      float h3(vec3 p) {
+        return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+      }
+      float h2(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float vn(vec3 p) {
+        vec3 i = floor(p);
+        vec3 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x),
+              mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+          mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x),
+              mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y),
+          f.z
+        );
+      }
+      float puffDensity(vec3 p) {
+        vec3 u = (p - vBoxCenter) / max(vBoxHalf, vec3(0.001));
+        if (abs(u.x) > 1.0 || abs(u.y) > 1.0 || abs(u.z) > 1.0) return 0.0;
+        float h = clamp(u.y * 0.5 + 0.5, 0.0, 1.0);
+        float botFlat = smoothstep(-0.98, -0.45, u.y);
+        float topCap = smoothstep(0.98, 0.25, u.y);
+        vec3 ellip = u * vec3(1.02, mix(1.32, 0.96, h), 1.02);
+        float shape = clamp(1.0 - length(ellip), 0.0, 1.0) * botFlat * topCap;
+        if (shape <= 0.005) return 0.0;
+        vec3 q = u * vBoxHalf * 0.115 + vec3(vSeed * 11.7 + uTime * 0.09, vSeed * 3.1, vSeed * 5.9);
+        float n1 = vn(q);
+        float n2 = vn(q * 2.15 + vec3(4.2, 1.9, 7.3));
+        float n3 = vn(q * 4.40 + vec3(1.5, 6.1, 2.8));
+        float fbm = n1 * 0.56 + (1.0 - abs(n2 * 2.0 - 1.0)) * 0.28 + n3 * 0.16;
+        return clamp(shape * 1.45 + (fbm - 0.58) * 1.12, 0.0, 1.0) * shape * uCloudDens;
+      }
+      void main() {
+        if (vAlpha <= 0.005) discard;
+        vec3 ro = cameraPosition;
+        vec3 toFrag = vWorldPos - ro;
+        float fragDist = length(toFrag);
+        vec3 rd = fragDist > 0.0001 ? toFrag / fragDist : vec3(0.0, 0.0, -1.0);
+
+        vec3 bMin = vBoxCenter - vBoxHalf;
+        vec3 bMax = vBoxCenter + vBoxHalf;
+        vec3 safeRd = rd + vec3(
+          abs(rd.x) < 0.00001 ? 0.00001 : 0.0,
+          abs(rd.y) < 0.00001 ? 0.00001 : 0.0,
+          abs(rd.z) < 0.00001 ? 0.00001 : 0.0
+        );
+        vec3 invD = 1.0 / safeRd;
+        vec3 t0 = (bMin - ro) * invD;
+        vec3 t1 = (bMax - ro) * invD;
+        vec3 tmin = min(t0, t1);
+        vec3 tmax = max(t0, t1);
+        float tEnter = max(max(max(tmin.x, tmin.y), tmin.z), 0.0);
+        float tExit = min(min(tmax.x, tmax.y), tmax.z);
+        if (tExit <= tEnter) discard;
+
+        vec3 s = normalize(uSunDir);
+        float c = clamp(dot(rd, s), -1.0, 1.0);
+        float g = clamp(uMieG * 0.9, 0.0, 0.85);
+        float g2 = g * g;
+        float phase = 0.68 + 0.28 * clamp((1.0 - g2) / max(pow(max(1.0 + g2 - 2.0 * g * c, 0.0001), 1.5), 0.001), 0.0, 2.8);
+        vec3 sunMix = uCloudLit * mix(vec3(1.0), uSunCol * 1.25, 0.36);
+
+        float stepLen = (tExit - tEnter) / 14.0;
+        float t = tEnter + stepLen * h2(gl_FragCoord.xy + fract(uTime * 0.07));
+        float trans = 1.0;
+        vec3 acc = vec3(0.0);
+
+        for (int i = 0; i < 14; i++) {
+          if (trans < 0.03) break;
+          vec3 p = ro + rd * t;
+          float nearFade = smoothstep(0.0, 3.8, t);
+          float den = puffDensity(p) * nearFade;
+          if (den > 0.004) {
+            float h = clamp(((p.y - vBoxCenter.y) / max(vBoxHalf.y, 0.001)) * 0.5 + 0.5, 0.0, 1.0);
+            float l1 = puffDensity(p + s * 3.2);
+            float l2 = puffDensity(p + s * 7.8);
+            float lOd = (l1 * 0.55 + l2 * 0.95) * 1.85;
+            float lightE = exp(-lOd * 1.5) * 0.72 + exp(-lOd * 0.42) * 0.28;
+            float silver = pow(max(c, 0.0), 8.0) * exp(-lOd * 0.85) * 0.62;
+            vec3 amb = mix(uCloudDark, mix(uSkyTint, uCloudLit, 0.42), smoothstep(0.0, 0.9, h));
+            vec3 shade = amb * 0.54 + sunMix * lightE * phase * 0.68 + uSunCol * silver * 0.45;
+            float a = 1.0 - exp(-den * stepLen * 0.28);
+            acc += trans * a * shade;
+            trans *= 1.0 - a;
+          }
+          t += stepLen;
+        }
+
+        float rawAlpha = 1.0 - trans;
+        if (rawAlpha <= 0.004) discard;
+        vec3 col = acc / max(rawAlpha, 0.004);
+
+        float midDist = 0.5 * (tEnter + tExit);
+        float fog = 1.0 - exp(-midDist * (uAtmoOn > 0.5 ? uAtmoDensity * 0.95 : 0.0068));
+        vec3 haze = uAtmoOn > 0.5 ? mix(uHorizon, uSkyTint, 0.22) : uHorizon;
+        col = mix(col, haze, clamp(fog, 0.0, 0.88));
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), clamp(rawAlpha * vAlpha, 0.0, 0.94));
+      }`
+  });
+  const volCloudMesh = new THREE.Mesh(volGeo, volCloudMat);
+  volCloudMesh.frustumCulled = false;
+  volCloudMesh.renderOrder = 2;
+  scene.add(volCloudMesh);
+
+  const volSlots = Array.from({ length: VOL_COUNT }, () => ({
+    cx: 0, cy: 0, cz: 0, hx: 1, hy: 1, hz: 1, seed: 0, alpha: 0, d2: 0
+  }));
+
+  function updateVolClouds() {
+    if (!cloudsOn) return;
+    const inSky = !!lv.sky;
+    const step = inSky ? 18 : 20;
+    const baseK = Math.floor((dist - 24) / step);
+    const camX = cam.position.x;
+    const camY = cam.position.y;
+    const camZ = cam.position.z;
+
+    for (let i = 0; i < VOL_COUNT; i++) {
+      const k = baseK + i;
+      const r1 = noise2(k, 101);
+      const r2 = noise2(k, 109);
+      const r3 = noise2(k, 127);
+      const r4 = noise2(k, 139);
+      const cloudD = k * step + r1 * (step * 0.42);
+      const relD = cloudD - dist;
+      const sl = volSlots[i];
+
+      if (cloudD < 26) {
+        sl.alpha = 0;
+        sl.cx = 0; sl.cy = -999; sl.cz = 0;
+        sl.hx = 1; sl.hy = 1; sl.hz = 1;
+        sl.d2 = 0;
+        continue;
+      }
+
+      const windDrift = Math.sin(cloudTime * 0.14 + k * 0.7) * 3.2;
+      if (inSky) {
+        const lane = ((k % 4) + 4) % 4;
+        if (lane < 2) {
+          const side = lane === 0 ? -1 : 1;
+          sl.cx = side * (22 + r2 * 34) + windDrift;
+          sl.cy = 7 + r3 * 24;
+          sl.hx = 11 + r4 * 9;
+          sl.hy = 5.2 + r1 * 4.2;
+          sl.hz = 10 + r2 * 7.5;
+        } else if (lane === 2) {
+          sl.cx = (r2 * 2 - 1) * 30 + windDrift;
+          sl.cy = -5.5 + r3 * 6.5;
+          sl.hx = 14 + r4 * 10;
+          sl.hy = 4.6 + r1 * 2.8;
+          sl.hz = 12 + r2 * 8;
+        } else {
+          sl.cx = (r2 * 2 - 1) * 28 + windDrift;
+          sl.cy = r4 < 0.45 ? (14 + r3 * 12) : (36 + r3 * 9);
+          sl.hx = 10 + r1 * 8;
+          sl.hy = 4.0 + r4 * 3.2;
+          sl.hz = 9 + r2 * 7;
+        }
+      } else {
+        const side = k % 2 === 0 ? -1 : 1;
+        const centerHigh = (((k % 5) + 5) % 5) === 0;
+        if (centerHigh) {
+          sl.cx = cx(cloudD) + (r2 - 0.5) * 14 + windDrift;
+          sl.cy = 40 + r3 * 9;
+        } else {
+          sl.cx = cx(cloudD) + side * (hw(cloudD) + 12 + r2 * 24) + windDrift;
+          sl.cy = 31 + r3 * 12;
+        }
+        sl.hx = 13 + r4 * 11;
+        sl.hy = 5.2 + r1 * 4.4;
+        sl.hz = 11 + r2 * 9;
+      }
+
+      sl.cz = dist - cloudD;
+      sl.seed = r3 * 50.0 + (k & 255) * 0.37;
+      const farFade = relD > 225 ? Math.max(0, 1 - (relD - 225) / 65) : 1.0;
+      const nearFade = relD < -6 ? Math.max(0, 1 - (-6 - relD) / 14) : 1.0;
+      sl.alpha = Math.min(farFade, nearFade) * (inSky ? 0.94 : 0.88);
+      const dx = sl.cx - camX;
+      const dy = sl.cy - camY;
+      const dz = sl.cz - camZ;
+      sl.d2 = dx * dx + dy * dy + dz * dz;
+    }
+
+    // Back-to-front sort prevents alpha popping across overlapping volumetric puffs
+    volSlots.sort((a, b) => b.d2 - a.d2);
+
+    const ctrAttr = volGeo.attributes.aBoxCenter;
+    const halfAttr = volGeo.attributes.aBoxHalf;
+    const seedAttr = volGeo.attributes.aSeed;
+    const alphaAttr = volGeo.attributes.aAlpha;
+
+    for (let b = 0; b < VOL_COUNT; b++) {
+      const sl = volSlots[b];
+      const vBase = b * vertsPerBox;
+      for (let j = 0; j < vertsPerBox; j++) {
+        const vi = vBase + j;
+        volCtrArr[vi * 3] = sl.cx;
+        volCtrArr[vi * 3 + 1] = sl.cy;
+        volCtrArr[vi * 3 + 2] = sl.cz;
+        volHalfArr[vi * 3] = sl.hx;
+        volHalfArr[vi * 3 + 1] = sl.hy;
+        volHalfArr[vi * 3 + 2] = sl.hz;
+        volSeedArr[vi] = sl.seed;
+        volAlphaArr[vi] = sl.alpha;
+      }
+    }
+    ctrAttr.needsUpdate = true;
+    halfAttr.needsUpdate = true;
+    seedAttr.needsUpdate = true;
+    alphaAttr.needsUpdate = true;
+  }
+
+  // Easter Egg "Flyer" Jet Flyover + Fluffy Cloud Bank
+  const eggGroup = new THREE.Group();
+  scene.add(eggGroup);
+  const cloudTopMat = new THREE.MeshStandardMaterial({ color: '#ffe2c2', roughness: 0.95, metalness: 0, flatShading: true });
+  const cloudBotMat = new THREE.MeshStandardMaterial({ color: '#8c696d', roughness: 1, metalness: 0, flatShading: true });
+  const eggClouds = [];
+  for (let i = 0; i < 6; i++) {
+    const cg = new THREE.Group();
+    const puffs = [[-1.6, 0, 0, 1.35], [-0.4, 0.35, 0.2, 1.7], [0.9, 0.15, -0.1, 1.5], [2.0, -0.1, 0.1, 1.1]];
+    puffs.forEach(([px0, py0, pz0, r0], idx) => {
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r0, 1), idx === 1 || idx === 2 ? cloudTopMat : cloudBotMat);
+      m.position.set(px0, py0, pz0);
+      m.scale.y = 0.65;
+      cg.add(m);
+    });
+    cg.position.set((i - 2.5) * 6.5, 4.9 + (i % 2) * 0.65, -26 - (i % 3) * 2.5);
+    cg.visible = false;
+    eggGroup.add(cg);
+    eggClouds.push({ g: cg, x: (i - 2.5) * 6.5, spd: 0.9 + (i % 3) * 0.35 });
+  }
+
+  const skyPlanes = [];
+  const EGG_COLORS = [
+    ['#f8fafc', '#0284c7'],
+    ['#fef08a', '#ea580c'],
+    ['#e0f2fe', '#7c3aed'],
+    ['#dcfce7', '#059669']
+  ];
+  let eggSpawnIdx = 0;
+  function launchSkyPlane() {
+    if (skyPlanes.length >= 4) {
+      const old = skyPlanes.shift();
+      eggGroup.remove(old.m);
+      eggGroup.remove(old.trails[0]);
+      eggGroup.remove(old.trails[1]);
+    }
+    const pair = EGG_COLORS[eggSpawnIdx % EGG_COLORS.length];
+    const dir = eggSpawnIdx % 2 === 0 ? 1 : -1;
+    eggSpawnIdx++;
+    const m = buildPlane(pair[0], pair[1]);
+    scene.remove(m);
+    eggGroup.add(m);
+    m.scale.setScalar(0.55);
+    const trailMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    const tL = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.14, 7, 6).rotateZ(Math.PI / 2), trailMat);
+    const tR = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.14, 7, 6).rotateZ(Math.PI / 2), trailMat);
+    eggGroup.add(tL, tR);
+    skyPlanes.push({ m, trails: [tL, tR], x: -dir * 20, y: 6.3 + Math.random() * 1.4, z: -22 - Math.random() * 5, dir, life: 3.4, t: 0 });
+    playEggFlyby(dir);
+  }
+
+  // Animate the "Flyer" Easter egg jets and drifting cloud bank across the upper sky
+  function updateSkyPlanes(dt) {
+    eggGroup.position.copy(cam.position);
+    const active = skyPlanes.length > 0;
+    for (const c of eggClouds) {
+      c.g.visible = active;
+      if (!active) continue;
+      c.x += c.spd * dt;
+      if (c.x > 22) c.x = -22;
+      c.g.position.x = c.x;
+    }
+
+    for (let i = skyPlanes.length - 1; i >= 0; i--) {
+      const p = skyPlanes[i];
+      p.t += dt;
+      if (p.t >= p.life) {
+        eggGroup.remove(p.m);
+        eggGroup.remove(p.trails[0]);
+        eggGroup.remove(p.trails[1]);
+        p.trails[0].geometry.dispose();
+        p.trails[1].geometry.dispose();
+        p.trails[0].material.dispose();
+        skyPlanes.splice(i, 1);
+        continue;
+      }
+
+      const prog = p.t / p.life;
+      p.x += p.dir * 13.5 * dt;
+      const yCur = p.y + Math.sin(prog * Math.PI) * 1.45;
+      const pitch = Math.cos(prog * Math.PI) * 0.14;
+
+      p.m.position.set(p.x, yCur, p.z);
+      p.m.rotation.order = 'YXZ';
+      p.m.rotation.set(pitch, -p.dir * Math.PI / 2, -p.dir * 0.18);
+
+      const efl = p.m.userData.flames || [];
+      for (const fl of efl) fl.scale.z = 0.85 + Math.random() * 0.35;
+
+      const fade = Math.min(1, p.t / 0.25) * Math.min(1, (p.life - p.t) / 0.65);
+      p.trails[0].material.opacity = fade * 0.55;
+      p.trails[0].position.set(p.x - p.dir * 4.2, yCur + 0.04, p.z - 1.65);
+      p.trails[1].position.set(p.x - p.dir * 4.2, yCur + 0.04, p.z + 1.65);
+      p.trails[0].rotation.y = p.trails[1].rotation.y = p.dir > 0 ? Math.PI : 0;
+    }
+  }
+</script>
+
+<!-- ========================================================================
+     PART 7 OF 8: Multi-Layer Particle Effects & 3D HRTF Spatial Audio
+     ======================================================================== -->
+<script id="part-7" data-part="7" data-title="Particle Effects & 3D Spatial Audio">
+'use strict';
+
+  // Multi-Layer Particle Effects System (Glow Sprites, Smoke/Dust, Ambient Motes, Shockwaves & 3D Debris)
+  function makeSpriteTex(kind) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    if (kind === 'glow') {
+      g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+      g.addColorStop(0.24, 'rgba(255,248,230,0.92)');
+      g.addColorStop(0.55, 'rgba(255,220,175,0.34)');
+      g.addColorStop(1.0, 'rgba(255,200,150,0.0)');
+    } else {
+      g.addColorStop(0.0, 'rgba(255,255,255,0.92)');
+      g.addColorStop(0.35, 'rgba(245,245,245,0.68)');
+      g.addColorStop(0.72, 'rgba(230,230,230,0.22)');
+      g.addColorStop(1.0, 'rgba(220,220,220,0.0)');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c);
+    t.needsUpdate = true;
+    return t;
+  }
+
+  const glowSpriteTex = makeSpriteTex('glow');
+  const smokeSpriteTex = makeSpriteTex('smoke');
+  const bufSizeVec = new THREE.Vector2(1, 1);
+
+  function createPointMat(tex, blending) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: tex },
+        uScale: { value: 300.0 }
+      },
+      vertexShader: `
+        attribute float aSize;
+        attribute float aAlpha;
+        attribute vec3 aColor;
+        varying float vAlpha;
+        varying vec3 vColor;
+        uniform float uScale;
+        void main() {
+          vAlpha = aAlpha;
+          vColor = aColor;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float zDist = max(-mv.z, 0.5);
+          gl_PointSize = clamp(aSize * uScale / zDist, 0.0, 96.0);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        varying float vAlpha;
+        varying vec3 vColor;
+        void main() {
+          vec4 t = texture2D(uMap, gl_PointCoord);
+          float a = t.a * vAlpha;
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(vColor * t.rgb, a);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending,
+      fog: false
+    });
+  }
+
+  // 1) Additive glow sparks / plasma / fireballs / afterburners
+  const P_GLOW = 900;
+  const glowParts = Array.from({ length: P_GLOW }, () => ({
+    life: 0, max: 1, x: 0, y: -9999, d: 0,
+    vx: 0, vy: 0, vd: 0, drag: 1.0, grav: 0,
+    size0: 1.0, size1: 0.2, alpha0: 1.0,
+    c0: new THREE.Color(1, 1, 1), c1: new THREE.Color(1, 0.5, 0.1)
+  }));
+  let gNext = 0;
+  const glowGeo = new THREE.BufferGeometry();
+  const glowPosArr = new Float32Array(P_GLOW * 3);
+  const glowColArr = new Float32Array(P_GLOW * 3);
+  const glowSizeArr = new Float32Array(P_GLOW);
+  const glowAlphaArr = new Float32Array(P_GLOW);
+  for (let i = 0; i < P_GLOW; i++) glowPosArr[i * 3 + 1] = -9999;
+  glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPosArr, 3));
+  glowGeo.setAttribute('aColor', new THREE.BufferAttribute(glowColArr, 3));
+  glowGeo.setAttribute('aSize', new THREE.BufferAttribute(glowSizeArr, 1));
+  glowGeo.setAttribute('aAlpha', new THREE.BufferAttribute(glowAlphaArr, 1));
+  const glowMat = createPointMat(glowSpriteTex, THREE.AdditiveBlending);
+  const glowPoints = new THREE.Points(glowGeo, glowMat);
+  glowPoints.frustumCulled = false;
+  glowPoints.renderOrder = 4;
+  scene.add(glowPoints);
+
+  // 2) Alpha-blended billowy smoke, sandstone dust & tapering wingtip contrails
+  const P_SMOKE = 320;
+  const smokeParts = Array.from({ length: P_SMOKE }, () => ({
+    life: 0, max: 1, x: 0, y: -9999, d: 0,
+    vx: 0, vy: 0, vd: 0, drag: 1.8, rise: 1.2,
+    size0: 0.6, size1: 3.2, alpha0: 0.35,
+    c: new THREE.Color(0.6, 0.5, 0.45)
+  }));
+  let smNext = 0;
+  const smokeGeo = new THREE.BufferGeometry();
+  const smokePosArr = new Float32Array(P_SMOKE * 3);
+  const smokeColArr = new Float32Array(P_SMOKE * 3);
+  const smokeSizeArr = new Float32Array(P_SMOKE);
+  const smokeAlphaArr = new Float32Array(P_SMOKE);
+  for (let i = 0; i < P_SMOKE; i++) smokePosArr[i * 3 + 1] = -9999;
+  smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePosArr, 3));
+  smokeGeo.setAttribute('aColor', new THREE.BufferAttribute(smokeColArr, 3));
+  smokeGeo.setAttribute('aSize', new THREE.BufferAttribute(smokeSizeArr, 1));
+  smokeGeo.setAttribute('aAlpha', new THREE.BufferAttribute(smokeAlphaArr, 1));
+  const smokeMat = createPointMat(smokeSpriteTex, THREE.NormalBlending);
+  const smokePoints = new THREE.Points(smokeGeo, smokeMat);
+  smokePoints.frustumCulled = false;
+  smokePoints.renderOrder = 3;
+  scene.add(smokePoints);
+
+  // 3) Ambient drifting atmospheric motes / canyon dust / aurora sparkles / sky crystals
+  const P_MOTE = 180;
+  const motes = Array.from({ length: P_MOTE }, (_, i) => ({
+    ox: (noise2(i, 211) * 2 - 1) * 42,
+    oy: 1.5 + noise2(i, 223) * 32,
+    od: noise2(i, 227) * 140,
+    phase: noise2(i, 229) * Math.PI * 2,
+    size: 0.16 + noise2(i, 233) * 0.28,
+    alpha: 0.22 + noise2(i, 239) * 0.42
+  }));
+  const moteGeo = new THREE.BufferGeometry();
+  const motePosArr = new Float32Array(P_MOTE * 3);
+  const moteColArr = new Float32Array(P_MOTE * 3);
+  const moteSizeArr = new Float32Array(P_MOTE);
+  const moteAlphaArr = new Float32Array(P_MOTE);
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePosArr, 3));
+  moteGeo.setAttribute('aColor', new THREE.BufferAttribute(moteColArr, 3));
+  moteGeo.setAttribute('aSize', new THREE.BufferAttribute(moteSizeArr, 1));
+  moteGeo.setAttribute('aAlpha', new THREE.BufferAttribute(moteAlphaArr, 1));
+  const moteMat = createPointMat(glowSpriteTex, THREE.AdditiveBlending);
+  const motePoints = new THREE.Points(moteGeo, moteMat);
+  motePoints.frustumCulled = false;
+  motePoints.renderOrder = 3;
+  scene.add(motePoints);
+
+  // 4) Expanding 3D shockwave rings on explosions & wind rings
+  const SHOCK_MAX = 6;
+  const shockGeo = new THREE.RingGeometry(0.76, 1.0, 28);
+  const shockPool = Array.from({ length: SHOCK_MAX }, () => {
+    const m = new THREE.Mesh(
+      shockGeo,
+      new THREE.MeshBasicMaterial({
+        color: '#ffffff',
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    m.visible = false;
+    m.renderOrder = 4;
+    scene.add(m);
+    return { m, life: 0, max: 1, x: 0, y: 0, d: 0, maxR: 8 };
+  });
+  let shNext = 0;
+
+  // 5) 3D tumbling debris shards (metal & rock fragments)
+  const DEBRIS_MAX = 90;
+  const debrisGeo = new THREE.TetrahedronGeometry(0.32, 0);
+  const debrisMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    roughness: 0.55,
+    metalness: 0.65,
+    flatShading: true
+  });
+  const debrisMesh = new THREE.InstancedMesh(debrisGeo, debrisMat, DEBRIS_MAX);
+  debrisMesh.frustumCulled = false;
+  debrisMesh.renderOrder = 3;
+  const debrisPool = Array.from({ length: DEBRIS_MAX }, () => ({
+    life: 0, max: 1, x: 0, y: -9999, d: 0,
+    vx: 0, vy: 0, vd: 0,
+    rx: 0, ry: 0, rz: 0,
+    vrx: 0, vry: 0, vrz: 0,
+    scale: 0
+  }));
+  let dbNext = 0;
+  for (let i = 0; i < DEBRIS_MAX; i++) {
+    dummy.position.set(0, -9999, 0);
+    dummy.scale.setScalar(0.0001);
+    dummy.updateMatrix();
+    debrisMesh.setMatrixAt(i, dummy.matrix);
+    debrisMesh.setColorAt(i, tintColor.set('#ffb347'));
+  }
+  debrisMesh.instanceMatrix.needsUpdate = true;
+  if (debrisMesh.instanceColor) debrisMesh.instanceColor.needsUpdate = true;
+  scene.add(debrisMesh);
+
+  function burst(x, y, d, color, n, speed, life, size0 = 0.72, size1 = 0.14, grav = 0, endColor = null) {
+    const col0 = new THREE.Color(color);
+    const col1 = endColor ? new THREE.Color(endColor) : col0;
+    for (let i = 0; i < n; i++) {
+      const q = glowParts[gNext];
+      q.x = x;
+      q.y = y;
+      q.d = d;
+      q.vx = (Math.random() - 0.5) * speed;
+      q.vy = (Math.random() - 0.5) * speed;
+      q.vd = (Math.random() - 0.5) * speed;
+      q.drag = speed > 6 ? 1.8 : 0.4;
+      q.grav = grav;
+      q.size0 = size0 * (0.7 + Math.random() * 0.65);
+      q.size1 = size1 * (0.7 + Math.random() * 0.6);
+      q.alpha0 = 0.92;
+      q.c0.copy(col0);
+      q.c1.copy(col1);
+      q.max = life;
+      q.life = life * (0.55 + Math.random() * 0.45);
+      gNext = (gNext + 1) % P_GLOW;
+    }
+  }
+
+  function emitSmoke(x, y, d, color, n, speed, life, size0 = 0.55, size1 = 2.8, rise = 1.6, alpha0 = 0.42) {
+    const col = new THREE.Color(color);
+    for (let i = 0; i < n; i++) {
+      const q = smokeParts[smNext];
+      q.x = x + (Math.random() - 0.5) * 0.3;
+      q.y = y + (Math.random() - 0.5) * 0.3;
+      q.d = d + (Math.random() - 0.5) * 0.3;
+      q.vx = (Math.random() - 0.5) * speed;
+      q.vy = (Math.random() - 0.5) * speed * 0.65;
+      q.vd = (Math.random() - 0.5) * speed;
+      q.drag = 1.6;
+      q.rise = rise;
+      q.size0 = size0 * (0.8 + Math.random() * 0.45);
+      q.size1 = size1 * (0.8 + Math.random() * 0.5);
+      q.alpha0 = alpha0;
+      q.c.copy(col);
+      q.max = life;
+      q.life = life * (0.65 + Math.random() * 0.35);
+      smNext = (smNext + 1) % P_SMOKE;
+    }
+  }
+
+  function emitShockwave(x, y, d, color, maxR = 8.5, life = 0.45) {
+    const sw = shockPool[shNext];
+    sw.x = x;
+    sw.y = y;
+    sw.d = d;
+    sw.maxR = maxR;
+    sw.max = life;
+    sw.life = life;
+    sw.m.material.color.set(color);
+    sw.m.rotation.set((Math.random() - 0.5) * 0.55, (Math.random() - 0.5) * 0.55, Math.random() * 6.28);
+    sw.m.visible = true;
+    shNext = (shNext + 1) % SHOCK_MAX;
+  }
+
+  function emitDebris(x, y, d, color, n, speed = 22, life = 1.25) {
+    const baseCol = new THREE.Color(color);
+    for (let i = 0; i < n; i++) {
+      const db = debrisPool[dbNext];
+      db.x = x;
+      db.y = y;
+      db.d = d;
+      db.vx = (Math.random() - 0.5) * speed;
+      db.vy = (Math.random() - 0.25) * speed;
+      db.vd = (Math.random() - 0.5) * speed;
+      db.rx = Math.random() * 6.28;
+      db.ry = Math.random() * 6.28;
+      db.rz = Math.random() * 6.28;
+      db.vrx = (Math.random() - 0.5) * 14;
+      db.vry = (Math.random() - 0.5) * 14;
+      db.vrz = (Math.random() - 0.5) * 14;
+      db.scale = 0.55 + Math.random() * 1.15;
+      db.max = life;
+      db.life = life * (0.65 + Math.random() * 0.35);
+      tintColor.copy(baseCol).offsetHSL(0, (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.22);
+      debrisMesh.setColorAt(dbNext, tintColor);
+      dbNext = (dbNext + 1) % DEBRIS_MAX;
+    }
+    if (debrisMesh.instanceColor) debrisMesh.instanceColor.needsUpdate = true;
+  }
+
+  function emitMuzzle(x, y, d, color) {
+    burst(x, y, d, '#ffffff', 5, 5.5, 0.11, 0.95, 0.1, 0, color);
+    burst(x, y, d + 0.4, color, 6, 8.0, 0.16, 0.65, 0.08, 0, color);
+  }
+
+  function emitExplosion(x, y, d, accentColor, scale = 1.0) {
+    const core = '#fffbe6';
+    const hot = accentColor || '#ff7a1a';
+    const ember = lv.secret ? '#047857' : (lv.sky ? '#0369a1' : '#8a140c');
+    burst(x, y, d, core, Math.round(22 * scale), 11 * scale, 0.28, 2.4 * scale, 0.5, 0, hot);
+    burst(x, y, d, hot, Math.round(68 * scale), 26 * scale, 0.85, 1.1 * scale, 0.12, 11, ember);
+    burst(x, y, d, '#ffe49e', Math.round(32 * scale), 32 * scale, 1.05, 0.42, 0.08, 16, hot);
+    emitSmoke(x, y, d, lv.secret ? '#164e63' : '#2a2222', Math.round(16 * scale), 9.5 * scale, 1.35, 1.2 * scale, 4.8 * scale, 3.2, 0.54);
+    emitSmoke(x, y, d, hot, Math.round(8 * scale), 7.5 * scale, 0.72, 1.1 * scale, 3.6 * scale, 2.0, 0.36);
+    emitShockwave(x, y, d, '#fff3c4', 8.5 * scale, 0.34);
+    emitShockwave(x, y, d, hot, 12.2 * scale, 0.52);
+    emitDebris(x, y, d, lv.sky ? '#94a3b8' : (lv.secret ? '#2dd4bf' : '#7a6868'), Math.round(16 * scale), 24 * scale, 1.25);
+  }
+
+  function clearParticles() {
+    for (let i = 0; i < P_GLOW; i++) {
+      glowParts[i].life = 0;
+      glowPosArr[i * 3 + 1] = -9999;
+      glowAlphaArr[i] = 0;
+    }
+    for (let i = 0; i < P_SMOKE; i++) {
+      smokeParts[i].life = 0;
+      smokePosArr[i * 3 + 1] = -9999;
+      smokeAlphaArr[i] = 0;
+    }
+    for (let i = 0; i < SHOCK_MAX; i++) {
+      shockPool[i].life = 0;
+      shockPool[i].m.visible = false;
+    }
+    for (let i = 0; i < DEBRIS_MAX; i++) {
+      debrisPool[i].life = 0;
+      dummy.position.set(0, -9999, 0);
+      dummy.scale.setScalar(0.0001);
+      dummy.updateMatrix();
+      debrisMesh.setMatrixAt(i, dummy.matrix);
+    }
+    debrisMesh.instanceMatrix.needsUpdate = true;
+    glowGeo.attributes.position.needsUpdate = true;
+    glowGeo.attributes.aAlpha.needsUpdate = true;
+    smokeGeo.attributes.position.needsUpdate = true;
+    smokeGeo.attributes.aAlpha.needsUpdate = true;
+  }
+
+  const moteColTmp = new THREE.Color();
+  function updateAmbientMotes(dt) {
+    const moteHex = lv.sky ? '#e0f2fe' : (lv.secret ? '#5eead4' : '#ffd2a1');
+    moteColTmp.set(moteHex);
+    const wrapD = 140;
+    for (let i = 0; i < P_MOTE; i++) {
+      const m = motes[i];
+      const relD = ((m.od - dist) % wrapD + wrapD) % wrapD;
+      const wx = px + m.ox + Math.sin(cloudTime * 0.7 + m.phase) * 1.8;
+      const wy = m.oy + Math.cos(cloudTime * 0.55 + m.phase) * 1.2;
+      const wz = 14 - relD;
+      const fade = Math.min(1, relD / 14) * Math.min(1, (wrapD - relD) / 28);
+      motePosArr[i * 3] = wx;
+      motePosArr[i * 3 + 1] = wy;
+      motePosArr[i * 3 + 2] = wz;
+      moteColArr[i * 3] = moteColTmp.r;
+      moteColArr[i * 3 + 1] = moteColTmp.g;
+      moteColArr[i * 3 + 2] = moteColTmp.b;
+      moteSizeArr[i] = lv.sky ? m.size * 1.25 : m.size;
+      moteAlphaArr[i] = m.alpha * fade * (state === 'play' ? 1.0 : 0.65);
+    }
+    moteGeo.attributes.position.needsUpdate = true;
+    moteGeo.attributes.aColor.needsUpdate = true;
+    moteGeo.attributes.aSize.needsUpdate = true;
+    moteGeo.attributes.aAlpha.needsUpdate = true;
+  }
+
+  const tmpMixCol = new THREE.Color();
+  function driftParticles(dt) {
+    // Keep sprite point scale matched to drawing buffer height across resizes/DPR
+    R.getDrawingBufferSize(bufSizeVec);
+    const pScale = Math.max(120, bufSizeVec.y * 0.44);
+    glowMat.uniforms.uScale.value = pScale;
+    smokeMat.uniforms.uScale.value = pScale;
+    moteMat.uniforms.uScale.value = pScale;
+
+    for (let i = 0; i < P_GLOW; i++) {
+      const q = glowParts[i];
+      if (q.life > 0) {
+        q.life -= dt;
+        const damp = Math.exp(-q.drag * dt);
+        q.vx *= damp;
+        q.vy = (q.vy - q.grav * dt) * damp;
+        q.vd *= damp;
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+        q.d += q.vd * dt;
+      }
+      if (q.life > 0) {
+        const k = q.life / q.max;
+        const age = 1 - k;
+        tmpMixCol.copy(q.c0).lerp(q.c1, age);
+        glowPosArr[i * 3] = q.x;
+        glowPosArr[i * 3 + 1] = q.y;
+        glowPosArr[i * 3 + 2] = dist - q.d;
+        glowColArr[i * 3] = tmpMixCol.r;
+        glowColArr[i * 3 + 1] = tmpMixCol.g;
+        glowColArr[i * 3 + 2] = tmpMixCol.b;
+        glowSizeArr[i] = q.size0 + (q.size1 - q.size0) * age;
+        glowAlphaArr[i] = q.alpha0 * (k * k);
+      } else {
+        glowPosArr[i * 3 + 1] = -9999;
+        glowSizeArr[i] = 0;
+        glowAlphaArr[i] = 0;
+      }
+    }
+    glowGeo.attributes.position.needsUpdate = true;
+    glowGeo.attributes.aColor.needsUpdate = true;
+    glowGeo.attributes.aSize.needsUpdate = true;
+    glowGeo.attributes.aAlpha.needsUpdate = true;
+
+    for (let i = 0; i < P_SMOKE; i++) {
+      const q = smokeParts[i];
+      if (q.life > 0) {
+        q.life -= dt;
+        const damp = Math.exp(-q.drag * dt);
+        q.vx *= damp;
+        q.vy = (q.vy + q.rise * dt) * damp;
+        q.vd *= damp;
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+        q.d += q.vd * dt;
+      }
+      if (q.life > 0) {
+        const k = q.life / q.max;
+        const age = 1 - k;
+        smokePosArr[i * 3] = q.x;
+        smokePosArr[i * 3 + 1] = q.y;
+        smokePosArr[i * 3 + 2] = dist - q.d;
+        smokeColArr[i * 3] = q.c.r;
+        smokeColArr[i * 3 + 1] = q.c.g;
+        smokeColArr[i * 3 + 2] = q.c.b;
+        smokeSizeArr[i] = q.size0 + (q.size1 - q.size0) * Math.sqrt(age);
+        smokeAlphaArr[i] = q.alpha0 * Math.sin(Math.min(1, age * 4.5) * Math.PI * 0.5) * k;
+      } else {
+        smokePosArr[i * 3 + 1] = -9999;
+        smokeSizeArr[i] = 0;
+        smokeAlphaArr[i] = 0;
+      }
+    }
+    smokeGeo.attributes.position.needsUpdate = true;
+    smokeGeo.attributes.aColor.needsUpdate = true;
+    smokeGeo.attributes.aSize.needsUpdate = true;
+    smokeGeo.attributes.aAlpha.needsUpdate = true;
+
+    for (let i = 0; i < SHOCK_MAX; i++) {
+      const sw = shockPool[i];
+      if (sw.life > 0) {
+        sw.life -= dt;
+        if (sw.life <= 0) {
+          sw.m.visible = false;
+        } else {
+          const age = 1 - sw.life / sw.max;
+          const ease = 1 - Math.pow(1 - age, 3);
+          sw.m.position.set(sw.x, sw.y, dist - sw.d);
+          sw.m.scale.setScalar(0.5 + sw.maxR * ease);
+          sw.m.material.opacity = (1 - age) * 0.78;
+        }
+      }
+    }
+
+    let debrisDirty = false;
+    for (let i = 0; i < DEBRIS_MAX; i++) {
+      const db = debrisPool[i];
+      if (db.life > 0) {
+        debrisDirty = true;
+        db.life -= dt;
+        if (db.life <= 0) {
+          dummy.position.set(0, -9999, 0);
+          dummy.scale.setScalar(0.0001);
+          dummy.updateMatrix();
+          debrisMesh.setMatrixAt(i, dummy.matrix);
+        } else {
+          db.vy -= 22 * dt;
+          db.x += db.vx * dt;
+          db.y += db.vy * dt;
+          db.d += db.vd * dt;
+          db.rx += db.vrx * dt;
+          db.ry += db.vry * dt;
+          db.rz += db.vrz * dt;
+          const sc = db.scale * Math.min(1, (db.life / db.max) * 2.5);
+          dummy.position.set(db.x, db.y, dist - db.d);
+          dummy.rotation.set(db.rx, db.ry, db.rz);
+          dummy.scale.setScalar(sc);
+          dummy.updateMatrix();
+          debrisMesh.setMatrixAt(i, dummy.matrix);
+        }
+      }
+    }
+    dummy.rotation.set(0, 0, 0);
+    if (debrisDirty) debrisMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // 3D HRTF Spatial Audio System (Pure Web Audio API, zero external URLs)
+  let audioCtx = null;
+  let masterGain = null;
+  let noiseBuf = null;
+  let engineRig = null;
+  let windRig = null;
+  let foeVoices = [];
+
+  function setPannerPos(p, x, y, z, t, ramp = 0) {
+    if (!p || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    if (p.positionX) {
+      if (ramp > 0 && t !== undefined) {
+        p.positionX.setTargetAtTime(x, t, ramp);
+        p.positionY.setTargetAtTime(y, t, ramp);
+        p.positionZ.setTargetAtTime(z, t, ramp);
+      } else {
+        p.positionX.value = x;
+        p.positionY.value = y;
+        p.positionZ.value = z;
+      }
+    } else if (p.setPosition) {
+      p.setPosition(x, y, z);
+    }
+  }
+
+  function createSpatialPanner(refDist = 14, maxDist = 260, rolloff = 1.0) {
+    const p = audioCtx.createPanner();
+    p.panningModel = 'HRTF';
+    p.distanceModel = 'inverse';
+    p.refDistance = refDist;
+    p.maxDistance = maxDist;
+    p.rolloffFactor = rolloff;
+    p.connect(masterGain);
+    return p;
+  }
+
+  function initAudio() {
+    try {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 18;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.005;
+      comp.release.value = 0.14;
+      comp.connect(audioCtx.destination);
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = muted ? 0.0001 : 0.85;
+      masterGain.connect(comp);
+
+      // 2-second white/warm noise buffer for jets, wind, explosions, and rock scrapes
+      const len = audioCtx.sampleRate * 2;
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      let b0 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.72 * b0 + 0.28 * w;
+        ch[i] = w * 0.65 + b0 * 0.35;
+      }
+
+      // Hero turbine hum + air roar spatialized right behind the player jet
+      const ePan = createSpatialPanner(10, 120, 0.8);
+      const eFilter = audioCtx.createBiquadFilter();
+      eFilter.type = 'lowpass';
+      eFilter.frequency.value = 320;
+      eFilter.Q.value = 1.6;
+      const eGain = audioCtx.createGain();
+      eGain.gain.value = 0;
+      const eOsc1 = audioCtx.createOscillator();
+      eOsc1.type = 'sawtooth';
+      eOsc1.frequency.value = 68;
+      const eOsc2 = audioCtx.createOscillator();
+      eOsc2.type = 'triangle';
+      eOsc2.frequency.value = 136.5;
+      const eSubGain = audioCtx.createGain();
+      eSubGain.gain.value = 0.55;
+      eOsc1.connect(eFilter);
+      eOsc2.connect(eSubGain);
+      eSubGain.connect(eFilter);
+      eFilter.connect(eGain);
+      eGain.connect(ePan);
+      eOsc1.start();
+      eOsc2.start();
+
+      const jetAir = audioCtx.createBufferSource();
+      jetAir.buffer = noiseBuf;
+      jetAir.loop = true;
+      const jetFilt = audioCtx.createBiquadFilter();
+      jetFilt.type = 'bandpass';
+      jetFilt.frequency.value = 540;
+      jetFilt.Q.value = 0.9;
+      const jetGain = audioCtx.createGain();
+      jetGain.gain.value = 0;
+      jetAir.connect(jetFilt);
+      jetFilt.connect(jetGain);
+      jetGain.connect(ePan);
+      jetAir.start();
+      engineRig = { p: ePan, o1: eOsc1, o2: eOsc2, f: eFilter, g: eGain, jetF: jetFilt, jetG: jetGain };
+
+      // Ambient canyon / high-altitude wind loop
+      const wSrc = audioCtx.createBufferSource();
+      wSrc.buffer = noiseBuf;
+      wSrc.loop = true;
+      const wFilt = audioCtx.createBiquadFilter();
+      wFilt.type = 'bandpass';
+      wFilt.frequency.value = 420;
+      wFilt.Q.value = 0.6;
+      const wGain = audioCtx.createGain();
+      wGain.gain.value = 0;
+      wSrc.connect(wFilt);
+      wFilt.connect(wGain);
+      wGain.connect(masterGain);
+      wSrc.start();
+      windRig = { f: wFilt, g: wGain };
+
+      // Pooled HRTF enemy flyby jet voices (5 closest planes with Doppler shift)
+      foeVoices = Array.from({ length: 5 }, () => {
+        const p = createSpatialPanner(11, 200, 1.0);
+        const o = audioCtx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = 110;
+        const f = audioCtx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 340;
+        f.Q.value = 1.4;
+        const g = audioCtx.createGain();
+        g.gain.value = 0;
+        o.connect(f);
+        f.connect(g);
+        g.connect(p);
+        o.start();
+        return { p, o, f, g };
+      });
+    } catch (err) {
+      audioCtx = null;
+    }
+  }
+
+  function canPlayAudio() {
+    return !!(audioCtx && masterGain && !muted && audioCtx.state === 'running');
+  }
+
+  function playShot(x, y, z) {
+    if (!canPlayAudio()) return;
+    try {
+      const t = audioCtx.currentTime;
+      const p = createSpatialPanner(10, 120, 0.9);
+      setPannerPos(p, x, y, z);
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      if (lv.secret) {
+        o.type = 'sine';
+        o.frequency.setValueAtTime(1180, t);
+        o.frequency.exponentialRampToValueAtTime(280, t + 0.085);
+      } else if (lv.sky) {
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(980, t);
+        o.frequency.exponentialRampToValueAtTime(260, t + 0.08);
+      } else {
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(780, t);
+        o.frequency.exponentialRampToValueAtTime(185, t + 0.075);
+      }
+      g.gain.setValueAtTime(0.055, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      o.connect(g);
+      g.connect(p);
+      o.start(t);
+      o.stop(t + 0.1);
+      o.onended = () => { try { p.disconnect(); } catch (err) { /* ignore */ } };
+    } catch (err) { /* ignore */ }
+  }
+
+  function playBoom(x, y, z, scale = 1.0) {
+    if (!canPlayAudio() || !noiseBuf) return;
+    try {
+      const t = audioCtx.currentTime;
+      const dur = 0.72 + scale * 0.35;
+      const p = createSpatialPanner(18, 300, 0.9);
+      setPannerPos(p, x, y, z);
+
+      // Filtered noise explosion roar
+      const n = audioCtx.createBufferSource();
+      n.buffer = noiseBuf;
+      const nf = audioCtx.createBiquadFilter();
+      nf.type = 'lowpass';
+      nf.frequency.setValueAtTime(2200, t);
+      nf.frequency.exponentialRampToValueAtTime(75, t + dur);
+      const ng = audioCtx.createGain();
+      ng.gain.setValueAtTime(Math.min(1.0, 0.72 * scale), t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      n.connect(nf);
+      nf.connect(ng);
+      ng.connect(p);
+      n.start(t);
+      n.stop(t + dur + 0.05);
+
+      // Sub-bass punch thump
+      const sub = audioCtx.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(125, t);
+      sub.frequency.exponentialRampToValueAtTime(28, t + 0.38);
+      const sg = audioCtx.createGain();
+      sg.gain.setValueAtTime(Math.min(0.85, 0.58 * scale), t);
+      sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      sub.connect(sg);
+      sg.connect(p);
+      sub.start(t);
+      sub.stop(t + 0.45);
+
+      n.onended = () => { try { p.disconnect(); } catch (err) { /* ignore */ } };
+    } catch (err) { /* ignore */ }
+  }
+
+  function playScrape(x, y, z) {
+    if (!canPlayAudio() || !noiseBuf) return;
+    try {
+      const t = audioCtx.currentTime;
+      const p = createSpatialPanner(10, 150, 1.0);
+      setPannerPos(p, x, y, z);
+      const n = audioCtx.createBufferSource();
+      n.buffer = noiseBuf;
+      const f = audioCtx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(620, t);
+      f.frequency.exponentialRampToValueAtTime(190, t + 0.42);
+      f.Q.value = 2.2;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.55, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      n.connect(f);
+      f.connect(g);
+      g.connect(p);
+      n.start(t);
+      n.stop(t + 0.48);
+      n.onended = () => { try { p.disconnect(); } catch (err) { /* ignore */ } };
+    } catch (err) { /* ignore */ }
+  }
+
+  function playRicochet(x, y, z) {
+    if (!canPlayAudio()) return;
+    try {
+      const t = audioCtx.currentTime;
+      const p = createSpatialPanner(12, 180, 1.0);
+      setPannerPos(p, x, y, z);
+      const o = audioCtx.createOscillator();
+      o.type = 'triangle';
+      const base = 1350 + Math.random() * 550;
+      o.frequency.setValueAtTime(base, t);
+      o.frequency.exponentialRampToValueAtTime(420, t + 0.14);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g);
+      g.connect(p);
+      o.start(t);
+      o.stop(t + 0.17);
+      o.onended = () => { try { p.disconnect(); } catch (err) { /* ignore */ } };
+    } catch (err) { /* ignore */ }
+  }
+
+  function playRingChime(x, y, z) {
+    if (!canPlayAudio()) return;
+    try {
+      const t = audioCtx.currentTime;
+      const p = createSpatialPanner(14, 180, 0.8);
+      setPannerPos(p, x, y, z);
+      const freqs = [587.33, 880.0, 1174.66];
+      freqs.forEach((fr, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        const st = t + idx * 0.045;
+        o.frequency.setValueAtTime(fr, st);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(0.14, st + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.55);
+        o.connect(g);
+        g.connect(p);
+        o.start(st);
+        o.stop(st + 0.58);
+        if (idx === freqs.length - 1) {
+          o.onended = () => { try { p.disconnect(); } catch (err) { /* ignore */ } };
+        }
+      });
+    } catch (err) { /* ignore */ }
+  }
+
+  function playFanfare(kind) {
+    if (!canPlayAudio()) return;
+    try {
+      const t = audioCtx.currentTime;
+      const notes =
+        kind === 'secret' ? [523.25, 659.25, 783.99, 1046.5]
+          : kind === 'clear' ? [440, 554.37, 659.25, 880]
+            : kind === 'milestone' ? [587.33, 783.99, 1046.5]
+              : [293.66, 246.94, 196.0];
+      const wave = kind === 'over' ? 'sawtooth' : 'triangle';
+      const step = kind === 'over' ? 0.14 : 0.09;
+      notes.forEach((fr, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = wave;
+        const st = t + i * step;
+        o.frequency.setValueAtTime(fr, st);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(kind === 'over' ? 0.08 : 0.11, st + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + (kind === 'over' ? 0.5 : 0.42));
+        o.connect(g);
+        g.connect(masterGain);
+        o.start(st);
+        o.stop(st + 0.55);
+      });
+    } catch (err) { /* ignore */ }
+  }
+
+  function playEggTap(step) {
+    if (!canPlayAudio()) return;
+    try {
+      const t = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(480 + step * 180, t);
+      g.gain.setValueAtTime(0.09, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g);
+      g.connect(masterGain);
+      o.start(t);
+      o.stop(t + 0.18);
+    } catch (err) { /* ignore */ }
+  }
+
+  function playEggFlyby(dir) {
+    if (!canPlayAudio() || !noiseBuf) return;
+    try {
+      const t = audioCtx.currentTime;
+      const p = createSpatialPanner(8, 120, 0.85);
+      const startX = -dir * 24;
+      const endX = dir * 24;
+      if (p.positionX) {
+        p.positionX.setValueAtTime(startX, t);
+        p.positionX.linearRampToValueAtTime(endX, t + 2.4);
+        p.positionY.setValueAtTime(4.5, t);
+        p.positionZ.setValueAtTime(-16, t);
+      } else {
+        setPannerPos(p, 0, 4.5, -16);
+      }
+      const n = audioCtx.createBufferSource();
+      n.buffer = noiseBuf;
+      const f = audioCtx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(920, t);
+      f.frequency.exponentialRampToValueAtTime(340, t + 2.4);
+      f.Q.value = 1.4;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.18, t + 0.9);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.45);
+      n.connect(f);
+      f.connect(g);
+      g.connect(p);
+      n.start(t);
+      n.stop(t + 2.5);
+      n.onended = () => { try { p.disconnect(); } catch (err) { /* ignore */ } };
+    } catch (err) { /* ignore */ }
+  }
+
+  function updateAudio(lookX) {
+    if (!audioCtx || !masterGain) return;
+    try {
+      const t = audioCtx.currentTime;
+      masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.85, t, 0.04);
+
+      // Sync Web Audio listener directly with Three.js camera
+      const L = audioCtx.listener;
+      const fx = lookX - cam.position.x;
+      const fy = py - cam.position.y;
+      const fz = -25 - cam.position.z;
+      const flen = Math.hypot(fx, fy, fz) || 1;
+      if (L.positionX) {
+        L.positionX.setTargetAtTime(cam.position.x, t, 0.03);
+        L.positionY.setTargetAtTime(cam.position.y, t, 0.03);
+        L.positionZ.setTargetAtTime(cam.position.z, t, 0.03);
+        L.forwardX.setTargetAtTime(fx / flen, t, 0.03);
+        L.forwardY.setTargetAtTime(fy / flen, t, 0.03);
+        L.forwardZ.setTargetAtTime(fz / flen, t, 0.03);
+        L.upX.setTargetAtTime(0, t, 0.03);
+        L.upY.setTargetAtTime(1, t, 0.03);
+        L.upZ.setTargetAtTime(0, t, 0.03);
+      } else if (L.setPosition) {
+        L.setPosition(cam.position.x, cam.position.y, cam.position.z);
+        L.setOrientation(fx / flen, fy / flen, fz / flen, 0, 1, 0);
+      }
+
+      const playing = state === 'play' && !muted;
+      const spdNorm = Math.max(0, Math.min(1, (curSpeed - 28) / 48));
+
+      // Hero jet engine + air roar
+      if (engineRig) {
+        setPannerPos(engineRig.p, px, py, 1.4, t, 0.04);
+        const turnBoost = Math.abs(roll) * 18;
+        engineRig.o1.frequency.setTargetAtTime(58 + spdNorm * 48 + turnBoost, t, 0.06);
+        engineRig.o2.frequency.setTargetAtTime((58 + spdNorm * 48 + turnBoost) * 2.01, t, 0.06);
+        engineRig.f.frequency.setTargetAtTime(240 + spdNorm * 380 + Math.abs(roll) * 240, t, 0.06);
+        engineRig.g.gain.setTargetAtTime(playing ? 0.055 : 0.0, t, 0.08);
+        engineRig.jetF.frequency.setTargetAtTime(lv.sky ? 760 + spdNorm * 360 : 480 + spdNorm * 340, t, 0.08);
+        engineRig.jetG.gain.setTargetAtTime(playing ? (0.045 + spdNorm * 0.03) : 0.0, t, 0.08);
+      }
+
+      // Ambient canyon / sky wind bed
+      if (windRig) {
+        const wFreq = lv.sky ? 820 : (lv.secret ? 560 : 340);
+        windRig.f.frequency.setTargetAtTime(wFreq + spdNorm * 220, t, 0.14);
+        windRig.g.gain.setTargetAtTime(muted ? 0.0 : (playing ? 0.065 : 0.018), t, 0.15);
+      }
+
+      // Spatialize closest 5 enemy planes with Doppler pitch shift
+      const nearest = foes
+        .filter(f => !f.dead)
+        .map(f => {
+          const wz = dist - f.d;
+          const dx = f.x - cam.position.x;
+          const dy = f.y - cam.position.y;
+          const dz = wz - cam.position.z;
+          return { f, wz, d2: dx * dx + dy * dy + dz * dz };
+        })
+        .sort((a, b) => a.d2 - b.d2);
+
+      foeVoices.forEach((v, i) => {
+        const entry = nearest[i];
+        if (!playing || !entry || entry.d2 > 34000) {
+          v.g.gain.setTargetAtTime(0.0, t, 0.06);
+          return;
+        }
+        const f = entry.f;
+        setPannerPos(v.p, f.x, f.y, entry.wz, t, 0.04);
+        const approach = Math.tanh((f.d - dist) / 14);
+        const baseFreq = lv.secret ? 132 : (lv.sky ? 148 : 114);
+        const dopplerFreq = baseFreq * (1 + approach * 0.24);
+        v.o.frequency.setTargetAtTime(dopplerFreq, t, 0.05);
+        v.f.frequency.setTargetAtTime(300 + (approach + 1) * 140, t, 0.05);
+        v.g.gain.setTargetAtTime(0.16, t, 0.05);
+      });
+    } catch (err) { /* ignore */ }
+  }
+</script>
+
+<!-- ========================================================================
+     PART 8 OF 8: Simulation Loop, UI Overlays, Controls & Bootstrap
+     ======================================================================== -->
+<script id="part-8" data-part="8" data-title="Simulation Loop, UI Overlays & Controls">
+'use strict';
+
+  // Visibility & Atmosphere Sync
+  function updateWorldVisibility() {
+    const inSky = !!lv.sky;
+    for (const w of walls) w.mesh.visible = !inSky;
+    stones.visible = !inSky;
+    trees.visible = !inSky;
+    river.visible = !inSky;
+    if (inSky) {
+      for (const a of arches) a.visible = false;
+      for (const sp of spires) { sp.active = false; sp.m.visible = false; }
+      for (const b of beams) {
+        b.visible = true;
+        b.rotation.z = -0.32;
+      }
+    }
+    skyWorldGroup.visible = inSky;
+    skyClouds.visible = inSky && !cloudsOn;
+    volCloudMesh.visible = cloudsOn;
+  }
+
+  function syncAtmosphere(pal) {
+    activePal = pal;
+    const az = pal.sunAz || 0.24;
+    const el = pal.sunEl || 0.20;
+    sunDirVec.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
+
+    scene.background.set(pal.bg);
+    scene.fog.color.set(pal.fog);
+    scene.fog.density = atmoOn ? pal.atmoDensity * 0.9 : 0.0085;
+
+    hemi.color.set(pal.hemiSky);
+    hemi.groundColor.set(pal.hemiGnd);
+    sunLight.color.set(pal.sunCol);
+    sunLight.position.set(sunDirVec.x * 2, Math.max(0.4, sunDirVec.y * 2), -sunDirVec.z * 0.8 + 0.5);
+
+    rockMat.color.set(pal.rockTint || '#ffffff');
+    boulderMat.color.set(pal.rockTint || '#ffffff');
+
+    atmoUniforms.uAtmoOn.value = atmoOn ? 1.0 : 0.0;
+    atmoUniforms.uSunCol.value.set(pal.sunCol);
+    atmoUniforms.uSkyTint.value.set(pal.skyTint);
+    atmoUniforms.uHorizon.value.set(pal.horizon);
+    atmoUniforms.uGroundCol.value.set(pal.groundCol);
+    atmoUniforms.uRayleigh.value = pal.rayleigh;
+    atmoUniforms.uMie.value = pal.mie;
+    atmoUniforms.uMieG.value = pal.mieG;
+    atmoUniforms.uOzone.value = pal.ozone;
+    atmoUniforms.uAtmoDensity.value = pal.atmoDensity;
+    atmoUniforms.uHazeHeight.value = pal.hazeHeight;
+
+    skyUniforms.uCloudLit.value.set(pal.cloudLit);
+    skyUniforms.uCloudDark.value.set(pal.cloudDark);
+    cloudTopMat.color.set(pal.cloudLit);
+    cloudBotMat.color.set(pal.cloudDark);
+    skyUniforms.uSunInt.value = pal.sunInt;
+    skyUniforms.uExposure.value = pal.exposure;
+    const cp = getCloudProfile(pal);
+    skyUniforms.uCloudsOn.value = cloudsOn ? 1.0 : 0.0;
+    skyUniforms.uCloudCov.value = cp.cov;
+    skyUniforms.uCloudDens.value = cp.dens;
+    skySeaMat.uniforms.uCloudsOn.value = cloudsOn ? 1.0 : 0.0;
+    skySeaMat.uniforms.uCloudDens.value = cp.dens * 1.02;
+    volCloudUniforms.uCloudDens.value = cp.dens * 0.96;
+
+    beamMat.uniforms.uCol.value.set(pal.sunCol);
+    if (fxPass) fxPass.uniforms.sunCol.value.set(pal.sunCol);
+  }
+
+  function clearEntities() {
+    for (const f of foes) scene.remove(f.m);
+    for (const s of shots) scene.remove(s.m);
+    foes = [];
+    shots = [];
+  }
+
+  function applyLevel(num, endless, secret, skySecret) {
+    endlessMode = !!endless;
+    secretMode = !!secret && !endless;
+    skySecretMode = !!skySecret && !endless && !secret;
+    lv = buildLevel(num, endlessMode, secretMode, skySecretMode);
+    if (!endlessMode && !secretMode && !skySecretMode) lvNum = lv.num;
+    updateWorldVisibility();
+    syncAtmosphere(lv);
+    refreshEnv();
+  }
+
+  function resetLevel(keepScore) {
+    clearEntities();
+    dist = 0;
+    seed = Math.random() * 1000;
+    px = cx(0);
+    prevPx = px;
+    py = lv.sky ? 12 : 8;
+    roll = 0;
+    if (!keepScore) {
+      score = 0;
+      lives = 3;
+    }
+    safe = 0.6;
+    cool = 0;
+    spawnTimer = 1.6;
+    levelKills = 0;
+    nextKillBonus = 10;
+    nextDistBonus = 1000;
+    newRecord = false;
+    zoneBlendIdx = -1;
+    for (const rg of skyRings) { rg.k = -1; rg.hit = false; }
+    clearParticles();
+    camShake = 0;
+
+    if (lv.sky) updateSkyWorld(0);
+    else {
+      buildWalls();
+      updateProps();
+    }
+    updateVolClouds();
+    updateHud(true);
+  }
+
+  function launchLevel(num, keepScore, endless, secret, skySecret) {
+    applyLevel(num, endless, secret, skySecret);
+    resetLevel(keepScore);
+    state = 'play';
+    overlayEl.classList.add('hidden');
+    menuBtn.style.display = 'block';
+    renderOverlay();
+  }
+
+  const clampY = () => {
+    const maxY = lv.sky ? 34 : 22;
+    py = Math.max(2, Math.min(maxY, py));
+  };
+
+  // HUD Rendering
+  let lastHudKey = '';
+  function updateHud(force) {
+    const spdKmh = Math.round(Math.min(lv.maxSpeed, lv.baseSpeed + dist / 150) * 14);
+    const label = lv.sky
+      ? '☁ Secret: Stratos Drift'
+      : lv.secret
+        ? '★ Secret: Aurora Vault'
+        : lv.endless
+          ? `∞ Zone ${Math.floor(dist / 500) + 1}`
+          : `Lv ${lv.num}: ${lv.name}`;
+    const txt = `${label}   ${spdKmh} km/h   Score ${score}   Lives ${lives}`;
+    if (force || hudRow.textContent !== txt) hudRow.textContent = txt;
+
+    const rideDone = !lv.endless && dist >= lv.targetDist;
+    const killDone = !lv.endless && levelKills >= lv.targetKills;
+    const ridePct = lv.endless ? ((dist % 500) / 500) * 100 : Math.min(100, (dist / lv.targetDist) * 100);
+    const killPct = lv.endless ? ((levelKills % 10) / 10) * 100 : Math.min(100, (levelKills / lv.targetKills) * 100);
+    const barKey = `${lv.endless}|${lv.secret}|${lv.sky}|${Math.floor(dist)}|${levelKills}|${rideDone}|${killDone}`;
+    if (!force && barKey === lastHudKey) return;
+    lastHudKey = barKey;
+
+    const fillCls = lv.sky ? 'sky' : (lv.secret ? 'sec' : (lv.endless ? 'inf' : ''));
+    const rTitle = lv.endless
+      ? `<span>Ride</span><span>${Math.floor(dist)}m</span>`
+      : `<span>Ride ${rideDone ? '✓' : ''}</span><span>${Math.min(Math.floor(dist), lv.targetDist)}/${lv.targetDist}m</span>`;
+    const kTitle = lv.endless
+      ? `<span>Kills</span><span>${levelKills}</span>`
+      : `<span>Kills ${killDone ? '✓' : ''}</span><span>${Math.min(levelKills, lv.targetKills)}/${lv.targetKills}</span>`;
+
+    barsEl.innerHTML =
+      `<div class="bar-wrap"><div class="bar-label ${rideDone ? 'done' : ''}">${rTitle}</div><div class="bar-track"><div class="bar-fill ${rideDone ? 'done' : fillCls}" style="width:${ridePct.toFixed(1)}%"></div></div></div>` +
+      `<div class="bar-wrap"><div class="bar-label ${killDone ? 'done' : ''}">${kTitle}</div><div class="bar-track"><div class="bar-fill ${killDone ? 'done' : (fillCls || 'kills')}" style="width:${killPct.toFixed(1)}%"></div></div></div>`;
+  }
+
+  // Overlay UI (Start / Level Select, Level Clear, Game Over)
+  function renderOverlay() {
+    if (state === 'play') {
+      overlayEl.classList.add('hidden');
+      menuBtn.style.display = 'block';
+      return;
+    }
+    overlayEl.classList.remove('hidden');
+    menuBtn.style.display = 'none';
+
+    if (state === 'start') {
+      const pills = [];
+      for (let i = 1; i <= 5; i++) {
+        const lObj = LEVELS[i - 1];
+        const active = !endlessMode && !secretMode && !skySecretMode && lvNum === i;
+        const cleared = !!(progress.cleared && progress.cleared[i]);
+        pills.push(`<button class="pill${active ? ' active' : ''}${cleared ? ' cleared' : ''}" data-lv="${i}" type="button">Lv ${i}: ${lObj.name}</button>`);
+      }
+      if ((progress.highest || 1) > 5) {
+        const curN = Math.max(6, progress.highest);
+        const active = !endlessMode && !secretMode && !skySecretMode && lvNum === curN;
+        pills.push(`<button class="pill${active ? ' active' : ''}" data-lv="${curN}" type="button">Lv ${curN}</button>`);
+      }
+      pills.push(`<button class="pill infinite${endlessMode ? ' active' : ''}" data-mode="endless" type="button">∞: Infinite</button>`);
+      if (progress.secretUnlocked) {
+        pills.push(`<button class="pill secret${secretMode ? ' active' : ''}" data-mode="secret" type="button">★ Secret: Aurora Vault</button>`);
+      }
+      if (progress.skySecretUnlocked) {
+        pills.push(`<button class="pill sky${skySecretMode ? ' active' : ''}" data-mode="sky" type="button">☁ Secret: Stratos Drift</button>`);
+      }
+
+      const eggFlyerCls = `flyer-egg${progress.skySecretUnlocked ? ' unlocked' : ''}${flyerTaps === 1 ? ' tap1' : ''}${flyerTaps === 2 ? ' tap2' : ''}`;
+      const egg3dCls = `secret-3d${progress.secretUnlocked ? ' unlocked' : ''}${secretTaps === 1 ? ' tap1' : ''}${secretTaps === 2 ? ' tap2' : ''}`;
+
+      const sub = lv.endless
+        ? `Best: ${records.dist || 0}m · ${records.kills || 0} kills · Score ${records.score || 0}\nZones cycle forever. Bonus every 10 kills & 1000m · M to mute`
+        : `Objective: Ride ${lv.targetDist}m & Kill ${lv.targetKills} enemies\nArrows, WASD, or drag to steer · Auto-fire · M to mute`;
+
+      const startBtnCls = lv.sky ? 'btn sky' : (lv.secret ? 'btn secret' : (lv.endless ? 'btn inf' : 'btn'));
+      const startLabel = lv.sky
+        ? 'Enter Stratos Drift'
+        : lv.secret
+          ? 'Enter Aurora Vault'
+          : lv.endless
+            ? 'Launch Infinite ∞'
+            : `Play Level ${lv.num}`;
+
+      cardEl.innerHTML =
+        `<h1>Canyon <span id="egg-flyer" class="${eggFlyerCls}">Flyer</span> <span id="egg-3d" class="${egg3dCls}">3D</span></h1>` +
+        `<p>${sub}</p>` +
+        `<div class="pills">${pills.join('')}</div>` +
+        `<div class="actions"><button id="start-btn" class="${startBtnCls}" type="button">${startLabel}</button></div>`;
+
+      // Bind level pills
+      cardEl.querySelectorAll('.pill').forEach(btn => {
+        btn.onclick = () => {
+          secretTaps = 0;
+          flyerTaps = 0;
+          const m = btn.getAttribute('data-mode');
+          if (m === 'endless') applyLevel(1, true, false, false);
+          else if (m === 'secret') applyLevel(0, false, true, false);
+          else if (m === 'sky') applyLevel(0, false, false, true);
+          else applyLevel(Number(btn.getAttribute('data-lv')), false, false, false);
+          renderOverlay();
+        };
+      });
+
+      document.getElementById('start-btn').onclick = () => {
+        initAudio();
+        secretTaps = 0;
+        flyerTaps = 0;
+        launchLevel(lvNum, false, endlessMode, secretMode, skySecretMode);
+      };
+
+      // Easter Egg 1: Triple-tap "3D" -> Secret Aurora Vault canyon
+      const egg3d = document.getElementById('egg-3d');
+      egg3d.onclick = e => {
+        e.stopPropagation();
+        initAudio();
+        secretTaps++;
+        flyerTaps = 0;
+        if (secretTaps >= 3) {
+          secretTaps = 0;
+          progress.secretUnlocked = true;
+          saveProgress();
+          showToast('★ Secret Unlocked: Aurora Vault!');
+          playFanfare('secret');
+          launchLevel(0, false, false, true, false);
+        } else {
+          playEggTap(secretTaps);
+          egg3d.classList.remove('tap1', 'tap2');
+          egg3d.classList.add(secretTaps === 1 ? 'tap1' : 'tap2');
+        }
+      };
+
+      // Easter Egg 2: Tap "Flyer" -> Jet flies over clouds; 3 taps -> Secret Stratos Drift sky level
+      const eggFlyer = document.getElementById('egg-flyer');
+      eggFlyer.onclick = e => {
+        e.stopPropagation();
+        initAudio();
+        launchSkyPlane();
+        eggFlyer.classList.remove('soar');
+        void eggFlyer.offsetWidth;
+        eggFlyer.classList.add('soar');
+        flyerTaps++;
+        secretTaps = 0;
+        if (flyerTaps >= 3) {
+          flyerTaps = 0;
+          progress.skySecretUnlocked = true;
+          saveProgress();
+          showToast('☁ Secret Unlocked: Stratos Drift!');
+          playFanfare('secret');
+          launchLevel(0, false, false, false, true);
+        } else {
+          playEggTap(flyerTaps);
+          eggFlyer.classList.remove('tap1', 'tap2');
+          eggFlyer.classList.add(flyerTaps === 1 ? 'tap1' : 'tap2');
+        }
+      };
+    } else if (state === 'clear') {
+      const nextLv = lv.num + 1;
+      const bonusNote = lv.sky
+        ? `+${lv.bonusScore} Score · +1 Life bonus`
+        : lv.secret
+          ? `+${lv.bonusScore} Score bonus`
+          : '+1 Life bonus (up to 3)';
+      const titleTxt = lv.sky
+        ? '☁ Stratos Drift Cleared!'
+        : lv.secret
+          ? '★ Aurora Vault Cleared!'
+          : `Level ${lv.num} Complete!`;
+      const mainBtn = lv.sky
+        ? `<button id="next-btn" class="btn sky" type="button">Fly Again</button>`
+        : lv.secret
+          ? `<button id="next-btn" class="btn secret" type="button">Fly Vault Again</button>`
+          : `<button id="next-btn" class="btn" type="button">Level ${nextLv}</button>`;
+
+      cardEl.innerHTML =
+        `<h1>${titleTxt}</h1>` +
+        `<p>${lv.name}\nScore: ${score} · Kills: ${levelKills} · Distance: ${Math.floor(dist)}m\n${bonusNote}</p>` +
+        `<div class="actions">${mainBtn}<button id="inf-btn" class="btn inf" type="button">Play Infinite ∞</button><button id="back-btn" class="btn sec" type="button">Level Select</button></div>`;
+
+      document.getElementById('next-btn').onclick = () => {
+        initAudio();
+        if (lv.sky) launchLevel(0, true, false, false, true);
+        else if (lv.secret) launchLevel(0, true, false, true, false);
+        else launchLevel(nextLv, true, false, false, false);
+      };
+      document.getElementById('inf-btn').onclick = () => { initAudio(); launchLevel(1, false, true, false, false); };
+      document.getElementById('back-btn').onclick = () => { state = 'start'; renderOverlay(); };
+    } else if (state === 'over') {
+      const badge = newRecord ? '<div class="record-badge">NEW RECORD!</div>' : '';
+      const sub = lv.endless
+        ? `Reached Zone ${Math.floor(dist / 500) + 1} · ${Math.floor(dist)}m · ${levelKills} kills · Score ${score}\nBest: ${records.dist || 0}m · ${records.kills || 0} kills · Score ${records.score || 0}`
+        : `${lv.name}\nRide: ${Math.min(Math.floor(dist), lv.targetDist)}/${lv.targetDist}m · Kills: ${Math.min(levelKills, lv.targetKills)}/${lv.targetKills}\nScore: ${score}`;
+      cardEl.innerHTML =
+        `<h1>Game Over</h1>${badge}<p>${sub}</p>` +
+        `<div class="actions"><button id="retry-btn" class="btn" type="button">Retry</button><button id="back-btn" class="btn sec" type="button">Level Select</button></div>`;
+      document.getElementById('retry-btn').onclick = () => { initAudio(); launchLevel(lvNum, false, endlessMode, secretMode, skySecretMode); };
+      document.getElementById('back-btn').onclick = () => { state = 'start'; renderOverlay(); };
+    }
+  }
+
+  // Main Simulation Step
+  function update(dt) {
+    if (state !== 'play' || codeModalOpen) return;
+
+    const speed = Math.min(lv.maxSpeed, lv.baseSpeed + dist / (lv.endless ? 175 : 150));
+    curSpeed = speed;
+    dist += speed * dt;
+    safe -= dt;
+    cool -= dt;
+    spawnTimer -= dt;
+
+    // Real-time cycling atmospheric biomes in Infinite Canyon mode
+    if (lv.endless) {
+      const zFloat = dist / 500;
+      const zIdx = Math.floor(zFloat) % LEVELS.length;
+      const zNext = (zIdx + 1) % LEVELS.length;
+      const blendT = zFloat - Math.floor(zFloat);
+      const pal = blendPalettes(LEVELS[zIdx], LEVELS[zNext], Math.max(0, (blendT - 0.65) / 0.35));
+      syncAtmosphere(pal);
+      if (zIdx !== zoneBlendIdx) {
+        zoneBlendIdx = zIdx;
+        refreshEnv();
+        if (dist > 450) showToast(`Zone ${Math.floor(dist / 500) + 1}: ${LEVELS[zIdx].name}`);
+      }
+      if (dist >= nextDistBonus) {
+        nextDistBonus += 1000;
+        playFanfare('milestone');
+        if (lives < 3) {
+          lives++;
+          showToast(`${nextDistBonus - 1000}m Milestone: +1 Life!`);
+        } else {
+          score += 5;
+          showToast(`${nextDistBonus - 1000}m Milestone: +5 Score!`);
+        }
+      }
+    }
+
+    // Steering controls (snappier at higher speeds)
+    const steerV = (lv.sky ? 24 : 18 + Math.min(8, (speed - 30) * 0.22)) * dt;
+    if (keys.arrowleft || keys.a) px -= steerV;
+    if (keys.arrowright || keys.d) px += steerV;
+    if (keys.arrowup || keys.w) py += steerV;
+    if (keys.arrowdown || keys.s) py -= steerV;
+    clampY();
+
+    // Canyon wall collision vs Stratos Drift open-sky soft wind edge
+    if (lv.sky) {
+      const skyLim = 34;
+      if (Math.abs(px) > skyLim) px = Math.sign(px) * skyLim;
+    } else {
+      const lim = hw(dist) + py * 0.3 - 2.5;
+      const off = px - cx(dist);
+      if (Math.abs(off) > lim) {
+        px = cx(dist) + Math.sign(off) * lim;
+        if (safe <= 0) {
+          lives--;
+          safe = 1.5;
+          const hitX = px + Math.sign(off) * 2.5;
+          burst(hitX, py, dist, '#fff2c4', 28, 22, 0.55, 0.9, 0.1, 14, '#ff7a1a');
+          burst(hitX, py, dist, '#ffb347', 58, 24, 0.85, 0.72, 0.1, 18, '#b45309');
+          emitSmoke(hitX, py, dist, '#a86a46', 12, 9, 1.0, 1.1, 3.6, 2.2, 0.48);
+          emitDebris(hitX, py, dist, '#9c4c2a', 12, 18, 1.0);
+          emitShockwave(hitX, py, dist, '#ffb347', 6.5, 0.34);
+          camShake = Math.max(camShake, 0.62);
+          playScrape(hitX, py, 0);
+        }
+      }
+    }
+
+    // Hoodoo rock spire collision (canyon levels only)
+    if (!lv.sky) {
+      for (const sp of spires) {
+        if (!sp.active) continue;
+        if (safe <= 0 && Math.abs(sp.d - dist) < 2.2 && Math.abs(sp.x - px) < sp.r + 1.5 && py < sp.h) {
+          lives--;
+          safe = 1.5;
+          emitExplosion(sp.x, py, sp.d, '#ffb347', 1.15);
+          emitSmoke(sp.x, py, sp.d, '#a1623f', 12, 10, 1.15, 1.5, 4.4, 2.5, 0.46);
+          camShake = Math.max(camShake, 0.78);
+          playScrape(sp.x, py, dist - sp.d);
+          playBoom(sp.x, py, dist - sp.d, 1.1);
+        }
+      }
+    }
+
+    // Sky ring fly-through bonuses in Stratos Drift
+    if (lv.sky) {
+      for (const rg of skyRings) {
+        if (rg.hit || rg.k < 0) continue;
+        if (Math.abs(rg.d - dist) < 3.5 && Math.hypot(rg.x - px, rg.y - py) < 4.9) {
+          rg.hit = true;
+          rg.m.visible = false;
+          score += 2;
+          burst(rg.x, rg.y, rg.d, '#38bdf8', 55, 18, 0.75, 0.9, 0.14, 0, '#e0f2fe');
+          burst(rg.x, rg.y, rg.d, '#fef08a', 40, 14, 0.62, 0.85, 0.12, 0, '#ffffff');
+          emitShockwave(rg.x, rg.y, rg.d, '#38bdf8', 10.5, 0.52);
+          emitShockwave(rg.x, rg.y, rg.d, '#fef08a', 7.2, 0.36);
+          playRingChime(rg.x, rg.y, dist - rg.d);
+          showToast('Wind Ring +2 Score!', 1200);
+        }
+      }
+    }
+
+    // Auto-fire shots
+    if (cool <= 0) {
+      wingSide = -wingSide;
+      const boltCol = lv.boltColor || '#ffd23f';
+      const bolt = new THREE.Mesh(
+        new THREE.BoxGeometry(0.26, 0.26, 2.2),
+        new THREE.MeshBasicMaterial({ color: boltCol })
+      );
+      scene.add(bolt);
+      shots.push({ m: bolt, d: dist + 3.2, x: px, y: py, dead: false });
+      emitMuzzle(px + wingSide * 1.15, py - 0.1, dist + 2.0, boltCol);
+      playShot(px + wingSide * 1.15, py, -2.0);
+      cool = lv.sky ? 0.19 : 0.21;
+    }
+
+    // Enemy spawning
+    if (spawnTimer <= 0) {
+      const spawnD = dist + 195;
+      const maxOff = lv.sky ? 28 : Math.max(3, hw(spawnD) - 4);
+      const foeMatColor = lv.sky ? '#cbd5e1' : (lv.secret ? '#5eead4' : '#8d8890');
+      const foeAccent = lv.sky ? '#0284c7' : (lv.secret ? '#059669' : '#991b1b');
+      foes.push({
+        m: buildPlane(foeMatColor, foeAccent),
+        d: spawnD,
+        o: (Math.random() * 2 - 1) * maxOff,
+        x: 0,
+        y: lv.sky ? (5 + Math.random() * 24) : (4 + Math.random() * 13),
+        dead: false
+      });
+      const dynRate = lv.endless ? Math.max(0.55, lv.spawnRate - dist / 4200) : lv.spawnRate;
+      spawnTimer = dynRate;
+    }
+
+    // Update shots
+    for (const s of shots) {
+      s.d += 165 * dt;
+      if (s.d - dist > 130) s.dead = true;
+      else if (!lv.sky) {
+        if (Math.abs(s.x - cx(s.d)) > hw(s.d) + s.y * 0.3) s.dead = true;
+        else {
+          for (const sp of spires) {
+            if (sp.active && Math.abs(s.d - sp.d) < 2.2 && Math.abs(s.x - sp.x) < sp.r && s.y < sp.h) {
+              s.dead = true;
+              burst(s.x, s.y, s.d, '#ffd089', 18, 13, 0.34, 0.55, 0.08, 10, '#ff7a1a');
+              emitSmoke(s.x, s.y, s.d, '#b07b58', 4, 4.5, 0.55, 0.65, 2.1, 1.0, 0.32);
+              playRicochet(s.x, s.y, dist - s.d);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // Update foes & combat collisions
+    const dynFoeSpd = lv.endless ? Math.min(30, lv.foeSpeed + dist / 380) : lv.foeSpeed;
+    for (const f of foes) {
+      f.d -= dynFoeSpd * dt;
+      f.x = lv.sky ? f.o : cx(f.d) + f.o;
+
+      for (const s of shots) {
+        if (!s.dead && !f.dead && Math.abs(s.d - f.d) < 5.5 && Math.hypot(s.x - f.x, s.y - f.y) < 3.2) {
+          f.dead = s.dead = true;
+          score++;
+          levelKills++;
+          emitExplosion(f.x, f.y, f.d, lv.secret ? '#2dd4bf' : (lv.sky ? '#38bdf8' : '#ff7a1a'), 1.0);
+          camShake = Math.max(camShake, 0.24);
+          playBoom(f.x, f.y, dist - f.d, 1.0);
+          if (lv.endless && levelKills >= nextKillBonus) {
+            nextKillBonus += 10;
+            playFanfare('milestone');
+            if (lives < 3) {
+              lives++;
+              showToast(`${levelKills} Kills Streak: +1 Life!`);
+            } else {
+              score += 5;
+              showToast(`${levelKills} Kills Streak: +5 Score!`);
+            }
+          }
+        }
+      }
+      if (!f.dead && safe <= 0 && Math.abs(f.d - dist) < 3.2 && Math.abs(f.x - px) < 4.5 && Math.abs(f.y - py) < 2.1) {
+        f.dead = true;
+        lives--;
+        safe = 1.5;
+        emitExplosion(f.x, f.y, f.d, '#ff4a1a', 1.45);
+        camShake = Math.max(camShake, 0.95);
+        playBoom(f.x, f.y, dist - f.d, 1.35);
+      }
+      if (f.d < dist - 10) f.dead = true;
+    }
+
+    // Cleanup defeated entities
+    for (const f of foes) if (f.dead) scene.remove(f.m);
+    for (const s of shots) if (s.dead) scene.remove(s.m);
+    foes = foes.filter(o => !o.dead);
+    shots = shots.filter(o => !o.dead);
+
+    // Check dual Ride + Kill clear condition
+    if (!lv.endless && dist >= lv.targetDist && levelKills >= lv.targetKills) {
+      if (lv.sky || lv.secret) {
+        score += lv.bonusScore || 25;
+        if (lv.sky) lives = Math.min(3, lives + 1);
+      } else {
+        progress.cleared = progress.cleared || {};
+        progress.cleared[lv.num] = true;
+        if (lv.num >= (progress.highest || 1)) progress.highest = lv.num + 1;
+        saveProgress();
+        lives = Math.min(3, lives + 1);
+      }
+      state = 'clear';
+      playFanfare(lv.secret || lv.sky ? 'secret' : 'clear');
+      renderOverlay();
+      return;
+    }
+
+    // Check defeat
+    if (lives <= 0) {
+      if (lv.endless) newRecord = saveRecords(Math.floor(dist), levelKills, score);
+      state = 'over';
+      playFanfare('over');
+      renderOverlay();
+    }
+  }
+
+  // Main Render Loop
+  const sunProj = new THREE.Vector3();
+  function loop(now) {
+    const dt = lastTime ? Math.min(0.05, Math.max(0, (now - lastTime) / 1000)) : 0.016;
+    lastTime = now;
+    cloudTime += dt;
+
+    update(dt);
+    if (lv.sky) {
+      updateSkyWorld(dt);
+    } else {
+      buildWalls();
+      updateProps();
+    }
+
+    const turnRate = dt > 0.0001 ? (px - prevPx) / dt : 0;
+    prevPx = px;
+    roll += (Math.max(-0.62, Math.min(0.62, -turnRate * 0.036)) - roll) * 0.11;
+
+    hero.position.set(px, py, 0);
+    hero.rotation.z = roll;
+    hero.visible = safe <= 0 || Math.floor(safe * 10) % 2 > 0;
+
+    if (state === 'play' && !codeModalOpen) {
+      const exhaustCol = lv.boltColor || '#ff9a3c';
+      for (const eOff of [-0.3, 0.3]) {
+        burst(px + eOff, py - 0.02, dist - 2.35, '#fff4cc', 1, 1.6, 0.14, 0.62, 0.12, 0, exhaustCol);
+        if (Math.random() < 0.38) {
+          emitSmoke(px + eOff, py - 0.02, dist - 2.7, lv.sky ? '#f1f5f9' : '#c9b4a0', 1, 0.7, 0.42, 0.28, 1.15, 0.35, 0.14);
+        }
+      }
+      const trailCol = lv.sky ? '#f8fafc' : (lv.secret ? '#99f6e4' : '#e0c7ad');
+      for (const sSide of [-3, 3]) {
+        emitSmoke(px + sSide, py, dist - 1.8, trailCol, 1, 0.35, 0.62, 0.24, 1.25, 0.15, lv.sky ? 0.32 : 0.19);
+      }
+    }
+
+    for (const f of foes) {
+      f.m.position.set(f.x, f.y, dist - f.d);
+      f.m.rotation.y = Math.PI;
+      if (state === 'play' && !codeModalOpen) {
+        if (Math.random() < 0.5) {
+          burst(f.x, f.y, f.d + 2.2, lv.secret ? '#5eead4' : '#ffb347', 1, 1.2, 0.16, 0.48, 0.08, 0, '#ff7a1a');
+        }
+        const fTrail = lv.sky ? '#e2e8f0' : '#b89f8d';
+        for (const sSide of [-3, 3]) {
+          emitSmoke(f.x + sSide, f.y, f.d + 1.8, fTrail, 1, 0.25, 0.42, 0.2, 0.95, 0.1, 0.14);
+        }
+      }
+    }
+    for (const s of shots) {
+      s.m.position.set(s.x, s.y, dist - s.d);
+    }
+
+    // Flicker jet afterburner cones
+    const flickerFlames = hero.userData.flames || [];
+    for (const fl of flickerFlames) fl.scale.z = 0.85 + Math.random() * 0.35;
+    for (const f of foes) {
+      const ffl = f.m.userData.flames || [];
+      for (const fl of ffl) fl.scale.z = 0.82 + Math.random() * 0.32;
+    }
+
+    updateAmbientMotes(dt);
+    driftParticles(dt);
+
+    camShake = Math.max(0, camShake - dt * 2.2);
+    const sx = (Math.random() - 0.5) * camShake * 1.1;
+    const sy = (Math.random() - 0.5) * camShake * 0.8;
+    cam.position.set(px + 1.25 + sx, py + 2.35 + sy, 7.4);
+    const lookX = lv.sky ? px * 0.65 : px * 0.5 + cx(dist + 35) * 0.5;
+    cam.lookAt(lookX, py, -25);
+    updateAudio(lookX);
+
+    skyUniforms.travel.value = dist;
+    skyUniforms.uTime.value = cloudTime;
+    skySeaMat.uniforms.uTime.value = cloudTime;
+    volCloudUniforms.uTime.value = cloudTime;
+    sky.position.copy(cam.position);
+
+    updateVolClouds();
+    updateSkyPlanes(dt);
+
+    updateHud(false);
+
+    if (fxPass) {
+      cam.updateMatrixWorld();
+      sunProj.copy(sunDirVec).multiplyScalar(120).add(cam.position).project(cam);
+      fxPass.uniforms.sun.value.set(sunProj.x * 0.5 + 0.5, sunProj.y * 0.5 + 0.5);
+      fxPass.uniforms.time.value = cloudTime;
+      fxPass.uniforms.amount.value = state === 'play' ? Math.min(1, 0.35 + dist / 6000) : 0;
+    }
+
+    if (fxOn && composer) {
+      try { composer.render(); } catch (err) { R.render(scene, cam); }
+    } else {
+      R.render(scene, cam);
+    }
+
+    window.requestAnimationFrame(loop);
+  }
+
+  // Corner Toggle Buttons
+  fxBtn.onclick = () => {
+    fxOn = !fxOn;
+    fxBtn.textContent = `Effects: ${fxOn ? 'on' : 'off'}`;
+    fxBtn.blur();
+  };
+  atmoBtn.onclick = () => {
+    atmoOn = !atmoOn;
+    atmoBtn.textContent = `Atmo: ${atmoOn ? 'on' : 'off'}`;
+    syncAtmosphere(activePal);
+    refreshEnv();
+    atmoBtn.blur();
+  };
+  cloudBtn.onclick = () => {
+    cloudsOn = !cloudsOn;
+    cloudBtn.textContent = `Clouds: ${cloudsOn ? 'on' : 'off'}`;
+    updateWorldVisibility();
+    syncAtmosphere(activePal);
+    updateVolClouds();
+    refreshEnv();
+    cloudBtn.blur();
+  };
+  function toggleMute() {
+    muted = !muted;
+    writeStore('cf3d_muted_v1', muted);
+    audioBtn.textContent = `Audio: ${muted ? 'off' : 'on'}`;
+    if (!muted) initAudio();
+  }
+  audioBtn.onclick = () => {
+    toggleMute();
+    audioBtn.blur();
+  };
+  menuBtn.onclick = () => {
+    if (lv.endless) saveRecords(Math.floor(dist), levelKills, score);
+    secretTaps = 0;
+    flyerTaps = 0;
+    state = 'start';
+    toastEl.classList.remove('show');
+    renderOverlay();
+    menuBtn.blur();
+  };
+
+  // 8-Part HTML Section Copier (copy any whole section or full file at once)
+  const makeBanner = (num, title) =>
+    `<!-- ========================================================================\n     PART ${num} OF 8: ${title}\n     ======================================================================== -->`;
+
+  function getScriptPartHtml(num, title) {
+    const scriptEl = document.getElementById(`part-${num}`);
+    return `${makeBanner(num, title)}\n${scriptEl ? scriptEl.outerHTML : ''}`;
+  }
+
+  const PART_LIST = [
+    {
+      num: 1,
+      short: 'Head & Styles',
+      title: 'Document Head, Meta & Design Styles',
+      getCode: () => `<!DOCTYPE html>\n<html lang="en">\n${makeBanner(1, 'Document Head, Meta & Design Styles')}\n<head>\n${RAW_PART_1_HEAD}\n</head>`
+    },
+    {
+      num: 2,
+      short: 'HUD & Libraries',
+      title: 'HUD, Corner Controls, Overlay Markup & Three.js Libraries',
+      getCode: () => `${makeBanner(2, 'HUD, Corner Controls, Overlay Markup & Three.js Libraries')}\n<body>\n${RAW_PART_2_BODY}`
+    },
+    {
+      num: 3,
+      short: 'Levels & State',
+      title: 'Core Utilities, Levels, Progress & State',
+      getCode: () => getScriptPartHtml(3, 'Core Utilities, Levels, Progress & State')
+    },
+    {
+      num: 4,
+      short: 'Renderer & Sky',
+      title: 'Renderer, Post-Processing & Atmospheric Sky Dome',
+      getCode: () => getScriptPartHtml(4, 'Renderer, Post-Processing & Atmospheric Sky Dome')
+    },
+    {
+      num: 5,
+      short: 'PBR Textures',
+      title: 'Procedural PBR Textures & Materials',
+      getCode: () => getScriptPartHtml(5, 'Procedural PBR Textures & Materials')
+    },
+    {
+      num: 6,
+      short: 'World & Clouds',
+      title: 'Procedural Geometry, Canyon World & Volumetric Clouds',
+      getCode: () => getScriptPartHtml(6, 'Procedural Geometry, Canyon World & Volumetric Clouds')
+    },
+    {
+      num: 7,
+      short: 'Particles & Audio',
+      title: 'Multi-Layer Particle Effects & 3D HRTF Spatial Audio',
+      getCode: () => getScriptPartHtml(7, 'Multi-Layer Particle Effects & 3D HRTF Spatial Audio')
+    },
+    {
+      num: 8,
+      short: 'Loop & Controls',
+      title: 'Simulation Loop, UI Overlays, Controls & Bootstrap',
+      getCode: () => `${getScriptPartHtml(8, 'Simulation Loop, UI Overlays, Controls & Bootstrap')}\n</body>\n</html>`
+    }
+  ];
+
+  let selectedPart = 1; // 1..8, or 0 for Full HTML (All 8 Parts)
+  let codeModalBuilt = false;
+
+  function getSelectedCode() {
+    if (selectedPart === 0) return PART_LIST.map(p => p.getCode()).join('\n\n');
+    const found = PART_LIST.find(p => p.num === selectedPart);
+    return found ? found.getCode() : '';
+  }
+
+  function formatStats(text) {
+    const lines = text ? text.split('\n').length : 0;
+    const kb = (text.length / 1024).toFixed(1);
+    return `${lines} lines · ${kb} KB`;
+  }
+
+  function selectTextareaAll(ta) {
+    if (!ta) return;
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, ta.value.length); } catch (err) { /* ignore */ }
+  }
+
+  function fallbackExecCopy(text) {
+    const prevTa = document.getElementById('code-preview');
+    if (prevTa && prevTa.value === text) {
+      selectTextareaAll(prevTa);
+      try {
+        if (document.execCommand('copy')) return true;
+      } catch (err) { /* ignore */ }
+      return false;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    selectTextareaAll(ta);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyCode(text, label, btnEl) {
+    const onSuccess = () => {
+      showToast(`Copied ${label}!`, 2000);
+      if (btnEl) {
+        const old = btnEl.dataset.origLabel || btnEl.textContent;
+        btnEl.dataset.origLabel = old;
+        btnEl.textContent = 'Copied ✓';
+        btnEl.classList.add('copied');
+        window.clearTimeout(btnEl._copyT);
+        btnEl._copyT = window.setTimeout(() => {
+          btnEl.textContent = old;
+          btnEl.classList.remove('copied');
+        }, 1200);
+      }
+    };
+    const onFallback = () => {
+      if (fallbackExecCopy(text)) {
+        onSuccess();
+      } else {
+        const prevTa = document.getElementById('code-preview');
+        if (prevTa) {
+          prevTa.value = text;
+          selectTextareaAll(prevTa);
+        }
+        showToast(`Selected ${label} — press Ctrl+C / Cmd+C`, 2600);
+      }
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(onSuccess).catch(onFallback);
+    } else {
+      onFallback();
+    }
+  }
+
+  function updateCodePreview() {
+    const code = getSelectedCode();
+    const titleEl = document.getElementById('code-sel-title');
+    const statsEl = document.getElementById('code-sel-stats');
+    const prevTa = document.getElementById('code-preview');
+    if (titleEl) {
+      if (selectedPart === 0) {
+        titleEl.textContent = 'All 8 Parts — Complete Canyon Flyer 3D HTML';
+      } else {
+        const p = PART_LIST.find(x => x.num === selectedPart);
+        titleEl.textContent = p ? `Part ${p.num} of 8 — ${p.title}` : '';
+      }
+    }
+    if (statsEl) statsEl.textContent = formatStats(code);
+    if (prevTa) {
+      prevTa.value = code;
+      prevTa.scrollTop = 0;
+    }
+    codeModal.querySelectorAll('.code-item').forEach(row => {
+      row.classList.toggle('active', Number(row.dataset.part) === selectedPart);
+    });
+  }
+
+  function buildCodeModal() {
+    if (codeModalBuilt) return;
+    codeModalBuilt = true;
+    const itemsHtml = PART_LIST.map(p =>
+      `<div class="code-item" data-part="${p.num}">` +
+        `<button class="code-item-main" data-preview="${p.num}" type="button">` +
+          `<span class="code-num">P${p.num}</span><span>${p.short}</span>` +
+        `</button>` +
+        `<button class="code-copy-sm" data-copy="${p.num}" type="button">Copy</button>` +
+      `</div>`
+    ).join('');
+
+    codeModal.innerHTML =
+      `<div class="code-card" role="dialog" aria-modal="true" aria-label="Copy HTML Sections">` +
+        `<div class="code-head">` +
+          `<h2>Copy Whole Section (8 Parts)</h2>` +
+          `<button id="code-close-btn" class="code-close" type="button" aria-label="Close">✕</button>` +
+        `</div>` +
+        `<div class="code-grid">${itemsHtml}</div>` +
+        `<div class="code-meta">` +
+          `<span id="code-sel-title"></span>` +
+          `<span id="code-sel-stats"></span>` +
+        `</div>` +
+        `<textarea id="code-preview" readonly spellcheck="false"></textarea>` +
+        `<div class="code-foot">` +
+          `<button id="code-select-btn" class="btn sec" type="button">Select All</button>` +
+          `<button id="code-copy-sel-btn" class="btn sec" type="button">Copy Selected</button>` +
+          `<button id="code-copy-all-btn" class="btn" type="button">Copy All (8 Parts)</button>` +
+        `</div>` +
+      `</div>`;
+
+    document.getElementById('code-close-btn').onclick = closeCodeModal;
+    codeModal.onclick = e => { if (e.target === codeModal) closeCodeModal(); };
+
+    codeModal.querySelectorAll('[data-preview]').forEach(btn => {
+      btn.onclick = () => {
+        selectedPart = Number(btn.getAttribute('data-preview'));
+        updateCodePreview();
+      };
+    });
+    codeModal.querySelectorAll('[data-copy]').forEach(btn => {
+      btn.onclick = () => {
+        const num = Number(btn.getAttribute('data-copy'));
+        selectedPart = num;
+        updateCodePreview();
+        const part = PART_LIST.find(x => x.num === num);
+        if (part) copyCode(part.getCode(), `Part ${num} (${part.short})`, btn);
+      };
+    });
+
+    document.getElementById('code-select-btn').onclick = () => {
+      const prevTa = document.getElementById('code-preview');
+      selectTextareaAll(prevTa);
+      showToast('Whole section selected — Ctrl+C / Cmd+C', 1800);
+    };
+    document.getElementById('code-copy-sel-btn').onclick = e => {
+      const label = selectedPart === 0 ? 'All 8 Parts' : `Part ${selectedPart}`;
+      copyCode(getSelectedCode(), label, e.currentTarget);
+    };
+    document.getElementById('code-copy-all-btn').onclick = e => {
+      selectedPart = 0;
+      updateCodePreview();
+      copyCode(getSelectedCode(), 'All 8 Parts (Full HTML)', e.currentTarget);
+    };
+  }
+
+  function openCodeModal() {
+    buildCodeModal();
+    codeModalOpen = true;
+    for (const k in keys) keys[k] = false;
+    drag = null;
+    codeModal.classList.remove('hidden');
+    codeModal.setAttribute('aria-hidden', 'false');
+    updateCodePreview();
+  }
+
+  function closeCodeModal() {
+    codeModalOpen = false;
+    codeModal.classList.add('hidden');
+    codeModal.setAttribute('aria-hidden', 'true');
+  }
+
+  codeBtn.onclick = () => {
+    openCodeModal();
+    codeBtn.blur();
+  };
+
+  // Keyboard & Pointer Steering Controls
+  function handleEnter() {
+    if (state === 'start') {
+      secretTaps = 0;
+      flyerTaps = 0;
+      launchLevel(lvNum, false, endlessMode, secretMode, skySecretMode);
+    } else if (state === 'clear') {
+      if (lv.sky) launchLevel(0, true, false, false, true);
+      else if (lv.secret) launchLevel(0, true, false, true, false);
+      else launchLevel(lv.num + 1, true, false, false, false);
+    } else if (state === 'over') {
+      launchLevel(lvNum, false, endlessMode, secretMode, skySecretMode);
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (codeModalOpen) {
+      if (k === 'escape') closeCodeModal();
+      return;
+    }
+    initAudio();
+    keys[k] = true;
+    if (k.startsWith('arrow')) e.preventDefault();
+    if (k === 'enter') handleEnter();
+    if (k === 'm') toggleMute();
+  });
+  window.addEventListener('keyup', e => {
+    keys[e.key.toLowerCase()] = false;
+  });
+  window.addEventListener('blur', () => {
+    for (const k in keys) keys[k] = false;
+  });
+
+  let drag = null;
+  const el = R.domElement;
+  el.addEventListener('pointerdown', e => {
+    initAudio();
+    if (state !== 'play') return;
+    drag = [e.clientX, e.clientY];
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || state !== 'play') return;
+    px += (e.clientX - drag[0]) * 0.075;
+    py -= (e.clientY - drag[1]) * 0.075;
+    clampY();
+    drag = [e.clientX, e.clientY];
+  });
+  el.addEventListener('pointerup', () => { drag = null; });
+  el.addEventListener('pointercancel', () => { drag = null; });
+
+  // Bootstrap scene
+  if (ENGINE_OK) {
+    audioBtn.textContent = `Audio: ${muted ? 'off' : 'on'}`;
+    applyLevel(1, false, false, false);
+    resetLevel(false);
+    renderOverlay();
+    window.requestAnimationFrame(loop);
+  }
+</script>
+</body>
+</html>5
